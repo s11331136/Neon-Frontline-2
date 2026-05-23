@@ -562,8 +562,47 @@
     // 帳號與存檔系統 (包含擴充資料防呆)
     // =========================================
     let currentUser = "";
-    let metaData = {};
-
+    // 全局資料結構設定（預設 1 等/一星）
+    let metaData = { 
+        techPoints: 0, 
+        towerLevels: { machineGun: 1, laser: 1, ice: 1, sniper: 1 }, 
+        relics: {} 
+    };
+    
+    // 儲存資料（加入 NaN 防呆）
+    function saveMeta() {
+        if (isNaN(metaData.techPoints) || metaData.techPoints === null) {
+            metaData.techPoints = 0;
+        }
+        for (let k in metaData.towerLevels) {
+            if (isNaN(metaData.towerLevels[k])) metaData.towerLevels[k] = 1;
+        }
+        localStorage.setItem('defenseGameMeta', JSON.stringify(metaData));
+    }
+    
+    // 讀取資料
+    function loadMeta() {
+        let saved = localStorage.getItem('defenseGameMeta');
+        if (saved) {
+            try {
+                let parsed = JSON.parse(saved);
+                // 讀取科技點，若為異常數值則歸零
+                metaData.techPoints = (typeof parsed.techPoints === 'number' && !isNaN(parsed.techPoints)) ? parsed.techPoints : 0;
+                
+                // 讀取各防禦塔星級
+                if (parsed.towerLevels) {
+                    for (let k in metaData.towerLevels) {
+                        metaData.towerLevels[k] = (typeof parsed.towerLevels[k] === 'number' && !isNaN(parsed.towerLevels[k])) ? parsed.towerLevels[k] : 1;
+                    }
+                }
+            } catch(e) {
+                console.warn("存檔損毀，已重置為預設值");
+            }
+        }
+        saveMeta(); // 讀取完馬上清理一次格式
+    }
+    
+    // 確保在 window.onload 執行 loadMeta()
     function getDefaultMetaData() {
         return {
             techPoints: 100, 
