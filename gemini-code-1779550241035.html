@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>防禦陣線：無盡星海</title>
+    <style>
+        /* 基礎與排版 */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, sans-serif; user-select: none; -webkit-touch-callout: none; }
+        body { background-color: #050505; display: flex; justify-content: center; align-items: center; height: 100vh; color: #fff; overflow: hidden; touch-action: none; }
+        #game-container { width: 100%; max-width: 420px; height: 100%; max-height: 850px; background-color: #0a0d14; position: relative; overflow: hidden; border: 2px solid #00f3ff; box-shadow: 0 0 20px rgba(0, 243, 255, 0.2); display: flex; flex-direction: column; }
+        .screen { flex: 1; display: none; padding: 20px; overflow-y: auto; }
+        .screen.active { display: flex; flex-direction: column; }
+        
+        /* 標題樣式 */
+        h1 { text-align: center; color: #00f3ff; text-shadow: 0 0 10px #00f3ff; margin: 30px 0 20px 0; font-size: 26px; letter-spacing: 2px; }
+        
+        /* ================= 登入系統 UI ================= */
+        .login-box { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; padding: 20px; }
+        .login-title { color: #ff00cc; font-size: 20px; font-weight: bold; text-shadow: 0 0 8px #ff00cc; }
+        .login-input { width: 100%; max-width: 250px; padding: 12px 15px; border-radius: 8px; border: 2px solid #00f3ff; background: rgba(0, 243, 255, 0.05); color: #fff; font-size: 16px; text-align: center; outline: none; transition: 0.2s; }
+        .login-input:focus { background: rgba(0, 243, 255, 0.15); box-shadow: 0 0 15px rgba(0, 243, 255, 0.4); }
+        .login-input::placeholder { color: #555; }
+        .login-hint { font-size: 12px; color: #777; text-align: center; line-height: 1.5; }
+        
+        .user-info-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(0, 243, 255, 0.1); padding: 10px 15px; border-radius: 8px; border: 1px solid #00f3ff; margin-bottom: 20px; }
+        .commander-name { color: #00f3ff; font-weight: bold; font-size: 14px; }
+        .logout-btn { background: rgba(ff, 0, 60, 0.2); border: 1px solid #ff003c; color: #ff003c; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: 0.1s; }
+        .logout-btn:active { background: rgba(ff, 0, 60, 0.4); }
+
+        /* 首頁與按鈕 */
+        .home-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .start-btn { background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(0, 243, 255, 0.1)); border: 2px solid #00f3ff; color: #00f3ff; padding: 18px 40px; font-size: 20px; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 0 15px rgba(0, 243, 255, 0.4); letter-spacing: 4px; transition: 0.2s; text-shadow: 0 0 5px #00f3ff; }
+        .start-btn:active { transform: scale(0.95); box-shadow: 0 0 25px rgba(0, 243, 255, 0.8); }
+
+        /* ================= 升級畫面 UI ================= */
+        .upgrade-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid rgba(0,243,255,0.4); padding-bottom: 15px; }
+        .tech-points { color: #ffd700; font-size: 16px; font-weight: bold; text-shadow: 0 0 8px rgba(255,215,0,0.6); background: rgba(255,215,0,0.1); padding: 6px 12px; border-radius: 20px; border: 1px solid #ffd700; }
+        .upgrade-list { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex: 1; padding-right: 5px; }
+        .upgrade-card { background: linear-gradient(90deg, rgba(0, 243, 255, 0.05), rgba(0,0,0,0)); border: 1px solid #00f3ff; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 12px; }
+        .upgrade-icon-wrapper { width: 55px; height: 55px; background: #0a0d14; border-radius: 8px; border: 1px solid rgba(0,243,255,0.5); display: flex; justify-content: center; align-items: center; flex-shrink: 0; box-shadow: inset 0 0 8px rgba(0,243,255,0.2); }
+        .upgrade-info { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+        .upgrade-name { color: #00f3ff; font-weight: bold; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+        .upgrade-lvl { font-size: 12px; color: #fff; background: #ff00cc; padding: 2px 6px; border-radius: 4px; box-shadow: 0 0 5px #ff00cc; }
+        .upgrade-stats { color: #aaa; font-size: 12px; line-height: 1.5; }
+        .upgrade-stats .highlight { color: #ffd700; font-weight: bold; letter-spacing: 2px;}
+        .upgrade-stats .val { color: #fff; font-weight: bold;}
+        .upgrade-actions { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; width: 90px; }
+        .btn-upg { background: rgba(0, 243, 255, 0.1); border: 1px solid #00f3ff; color: #00f3ff; border-radius: 4px; padding: 7px 0; font-size: 13px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.1s; }
+        .btn-upg:active { transform: scale(0.95); background: rgba(0, 243, 255, 0.3); }
+        .btn-break { background: rgba(255, 0, 204, 0.1); border: 1px solid #ff00cc; color: #ff00cc; border-radius: 4px; padding: 7px 0; font-size: 13px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.1s; }
+        .btn-break:active { transform: scale(0.95); background: rgba(255, 0, 204, 0.3); }
+        .btn-disabled { opacity: 0.3; pointer-events: none; filter: grayscale(100%); }
+
+        /* ================= 系統卡片通用樣式 ================= */
+        .item-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; overflow-y: auto; flex: 1; }
+        .sys-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(0,243,255,0.2); padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+        .sys-info { display: flex; justify-content: space-between; align-items: center; }
+        .sys-title { font-weight: bold; color: #fff; font-size: 15px; }
+        .sys-desc { font-size: 12px; color: #aaa; line-height: 1.4; }
+        .sys-cost { color: #ffeb3b; font-size: 13px; font-weight: bold; }
+
+        /* 採礦專屬 */
+        .mining-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .stat-box { background: rgba(0,0,0,0.3); border: 1px solid rgba(0,243,255,0.1); padding: 10px; border-radius: 6px; text-align: center; }
+        .stat-label { font-size: 11px; color: #8ab4f8; }
+        .stat-val { font-size: 16px; font-weight: bold; margin-top: 4px; }
+        .progress-container { background: #222; border-radius: 6px; height: 12px; overflow: hidden; border: 1px solid #444; margin-bottom: 15px; }
+        .progress-bar { background: linear-gradient(90deg, #4caf50, #8bc34a); width: 0%; height: 100%; transition: width 0.3s ease; }
+
+        /* 改裝廠專屬 */
+        .ship-card.equipped { border-color: #ffeb3b; background: rgba(255, 235, 59, 0.05); }
+        .equipped-badge { position: absolute; top: 12px; right: 12px; background: #ffeb3b; color: #000; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
+        .btn-ship { background: rgba(0,243,255,0.1); border: 1px solid #00f3ff; color: #00f3ff; border-radius: 4px; padding: 8px; font-size: 14px; cursor: pointer; text-align: center; font-weight: bold; width: 100%; transition: 0.1s; margin-top: 5px; }
+        .btn-ship:active { transform: scale(0.97); }
+
+        /* 神器專屬 */
+        .relic-card.locked { filter: grayscale(0.8); opacity: 0.6; border-color: rgba(255,255,255,0.1); }
+        .relic-status { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; background: #555; }
+        .relic-status.active-status { background: #4caf50; color: #fff; }
+
+        /* 盲盒專屬 */
+        .gacha-display { height: 160px; display: flex; justify-content: center; align-items: center; background: radial-gradient(circle, #0f2027 0%, #203a43 50%, #2c5364 100%); border-radius: 8px; border: 1px dashed #00f3ff; margin-bottom: 15px; position: relative; overflow: hidden; }
+        .gacha-box { font-size: 60px; cursor: pointer; transition: transform 0.1s ease; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .gacha-shake { animation: shake 0.3s ease infinite !important; }
+        @keyframes shake { 0% { transform: translate(2px, 1px) rotate(0deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+        .gacha-result-text { font-size: 16px; font-weight: bold; text-align: center; color: #fff; text-shadow: 0 0 10px #fff; display: none; padding: 10px; }
+
+        /* 戰鬥畫面 UI */
+        #screen-battle { padding: 0; background-color: #000; position: relative; overflow: hidden; }
+        #battle-header { height: 45px; background: rgba(0, 0, 0, 0.9); border-bottom: 1px solid #00f3ff; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; z-index: 10; }
+        .header-btn { background: transparent; border: 1px solid #00f3ff; color: #00f3ff; padding: 4px 8px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        .header-btn.danger { border-color: #ff003c; color: #ff003c; }
+        
+        .btn-speed { background: rgba(255, 215, 0, 0.1); border: 1px solid #ffd700; color: #ffd700; font-weight: bold; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; margin-right: 8px; transition: 0.2s; box-shadow: 0 0 5px rgba(255,215,0,0.2); }
+
+        #base-health-container { flex: 1; margin: 0 10px; height: 16px; background: #222; border: 1px solid #ff003c; border-radius: 8px; position: relative; overflow: hidden; box-shadow: 0 0 5px rgba(255,0,60,0.5); }
+        #base-health-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff003c, #00ff00); transition: width 0.2s ease; }
+        #base-health-text { position: absolute; width: 100%; text-align: center; top: 0; left: 0; font-size: 11px; font-weight: bold; line-height: 16px; color: #fff; text-shadow: 1px 1px 2px #000; }
+        #battle-title-bar { text-align: center; color: #ff00cc; text-shadow: 0 0 5px rgba(255, 0, 204, 0.5); font-weight: bold; padding: 6px 0; background: #0d111a; font-size: 15px; border-bottom: 1px solid rgba(255, 0, 204, 0.2); z-index: 10; position: relative; }
+        
+        #game-canvas { width: 100%; flex: 1; display: block; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        #sell-btn-overlay { position: absolute; background: rgba(244, 67, 54, 0.9); border: 2px solid #ff7961; color: white; padding: 8px 14px; border-radius: 20px; font-weight: bold; font-size: 12px; cursor: pointer; display: none; box-shadow: 0 3px 8px rgba(0,0,0,0.5); z-index: 100; transform: translate(-50%, 0); transition: 0.1s; }
+        #sell-btn-overlay:active { transform: translate(-50%, 0) scale(0.9); }
+
+        #energy-bar-container { height: 25px; background: #050505; border-top: 2px solid #00f3ff; border-bottom: 1px solid #00f3ff; display: flex; align-items: center; padding: 0 10px; position: relative; z-index: 10; }
+        #energy-bar-bg { flex: 1; height: 12px; background: #111; border: 1px solid #00a8ff; border-radius: 6px; overflow: hidden; position: relative; box-shadow: inset 0 0 5px #000; }
+        #energy-bar-fill { height: 100%; width: 50%; background: #00d2ff; box-shadow: 0 0 10px #00d2ff; transition: width 0.2s linear; }
+        #energy-bar-text { position: absolute; width: 100%; text-align: center; font-size: 10px; font-weight: bold; color: #fff; line-height: 12px; }
+        .energy-icon-canvas { display: block; filter: drop-shadow(0 0 3px #00d2ff); margin-right: 8px; width: 20px; height: 20px; }
+        
+        #card-deck-container { height: 95px; background: linear-gradient(to top, #050505, #0d111a); display: flex; align-items: center; padding: 0 10px; gap: 10px; z-index: 10; }
+        .card { flex: 1; height: 80px; background: rgba(0, 243, 255, 0.05); border: 2px solid #00f3ff; border-radius: 6px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform 0.1s, filter 0.1s, opacity 0.1s; cursor: pointer; }
+        .card.disabled { opacity: 0.4; filter: grayscale(100%); cursor: not-allowed; }
+        .card-cost { position: absolute; top: -6px; left: -6px; background: #050505; color: #00d2ff; width: 20px; height: 20px; border-radius: 4px; display: flex; justify-content: center; align-items: center; font-size: 11px; font-weight: bold; border: 1px solid #00d2ff; }
+        .card-name { font-size: 11px; color: #00f3ff; font-weight: bold; margin-top: 4px; }
+        #drag-icon { position: fixed; pointer-events: none; display: none; z-index: 100; opacity: 0.9; }
+
+        @keyframes flashRefresh {
+            0% { transform: scale(0.8); opacity: 0.5; filter: brightness(2); }
+            50% { transform: scale(1.15); opacity: 1; filter: brightness(1.5) drop-shadow(0 0 10px #00f3ff); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .card.refreshing { animation: flashRefresh 0.35s ease-out; }
+
+        /* ================= 局內側滑升級視窗 ================= */
+        #in-game-upgrade-btn {
+            position: absolute; right: 0; top: 45%; transform: translateY(-50%);
+            background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; border-right: none;
+            color: #00f3ff; padding: 12px 6px; border-radius: 8px 0 0 8px; cursor: pointer;
+            font-size: 11px; font-weight: bold; box-shadow: -2px 0 10px rgba(0,243,255,0.4); z-index: 60;
+            transition: 0.2s; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 2px;
+        }
+        #in-game-upgrade-btn:active { background: rgba(0, 243, 255, 0.3); }
+
+        #in-game-upgrade-panel {
+            position: absolute; right: -150px; top: 15%; width: 140px; height: 62%;
+            background: rgba(10, 13, 20, 0.95); border: 2px solid #00f3ff; border-right: none; border-radius: 12px 0 0 12px;
+            box-shadow: -5px 0 20px rgba(0,243,255,0.3); z-index: 65; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; flex-direction: column; padding: 10px;
+        }
+        #in-game-upgrade-panel.open { right: 0; }
+
+        .ig-upg-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,243,255,0.3); padding-bottom: 6px; margin-bottom: 8px; }
+        .ig-upg-title { color: #fff; font-size: 14px; font-weight: bold; text-shadow: 0 0 5px #00f3ff; letter-spacing: 1px; }
+        .ig-upg-close { color: #ff003c; cursor: pointer; font-size: 15px; font-weight: bold; }
+        
+        .ig-upg-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; padding-right: 2px; }
+        .ig-upg-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(0,243,255,0.15); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
+        .ig-upg-name { color: #00f3ff; font-size: 11px; font-weight: bold; display: flex; justify-content: center; align-items: center; gap: 2px; }
+        .ig-upg-lvl { font-size: 10px; color: #fff; background: #ff00cc; padding: 1px 3px; border-radius: 3px; box-shadow: 0 0 3px #ff00cc; margin-left: 3px; font-weight: bold; }
+        .ig-upg-btn { background: rgba(0, 243, 255, 0.15); border: 1px solid #00f3ff; color: #00f3ff; border-radius: 4px; padding: 5px 0; font-size: 11px; font-weight: bold; cursor: pointer; text-align: center; transition: 0.2s; }
+        .ig-upg-btn:active { background: rgba(0, 243, 255, 0.35); }
+        .ig-upg-btn.disabled { opacity: 0.3; filter: grayscale(100%); pointer-events: none; }
+
+        /* 任務畫面 (星際突圍) UI */
+        #screen-mission-game { padding: 0; background-color: #000; position: relative; overflow: hidden; }
+        #mission-top-bar { height: 45px; background: rgba(0, 0, 0, 0.9); border-bottom: 1px solid #ff00cc; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; z-index: 10; }
+        #mission-game-over { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 20; }
+        #mission-game-over h1 { color: #ff003c; margin-bottom: 5px; text-shadow: 0 0 15px #ff003c; font-size: 32px; letter-spacing: 2px; }
+        #mission-game-over .subtitle { color: #aaa; font-size: 14px; margin-bottom: 30px; }
+        #mission-game-over .reward-text { color: #ffd700; font-size: 20px; font-weight: bold; margin-bottom: 35px; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+
+        /* 虛擬搖桿 UI */
+        #joystick-zone { position: absolute; bottom: 30px; left: 30px; width: 130px; height: 130px; display: none; z-index: 50; touch-action: none; opacity: 0.3; }
+        #joystick-base { width: 100px; height: 100px; background: rgba(0, 243, 255, 0.05); border: 2px solid rgba(0, 243, 255, 0.5); border-radius: 50%; position: absolute; bottom: 15px; left: 15px; box-shadow: 0 0 15px rgba(0, 243, 255, 0.2); }
+        #joystick-knob { width: 45px; height: 45px; background: radial-gradient(circle, rgba(0, 243, 255, 0.9), rgba(0, 85, 255, 0.9)); border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 15px #00f3ff; pointer-events: none; }
+
+        /* 底部導航 */
+        #bottom-nav { height: 60px; background-color: #0a0d14; border-top: 1px solid #00f3ff; display: flex; justify-content: flex-start; align-items: center; flex-shrink: 0; display: none; overflow-x: auto; white-space: nowrap; }
+        #bottom-nav::-webkit-scrollbar { display: none; }
+        .nav-btn { background: none; border: none; color: #777; font-size: 14px; cursor: pointer; flex: 0 0 75px; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: 0.2s; }
+        .nav-btn.active { color: #00f3ff; text-shadow: 0 0 8px #00f3ff; border-bottom: 3px solid #00f3ff; background: rgba(0,243,255,0.05); }
+
+        /* 共用彈出視窗 */
+        #modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 1000; display: none; justify-content: center; align-items: center; }
+        .modal-container { background-color: #0d111a; border: 2px solid #00f3ff; border-radius: 12px; width: 85%; max-width: 320px; padding: 25px 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; box-shadow: 0 0 30px rgba(0, 243, 255, 0.4); transform: scale(0.9); opacity: 0; transition: 0.2s; }
+        #modal-overlay.show .modal-container { transform: scale(1); opacity: 1; }
+        .modal-container.debuff-mode { border-color: #ff003c; box-shadow: 0 0 30px rgba(255, 0, 60, 0.4); }
+        .modal-header { display: flex; justify-content: space-between; width: 100%; color: #00f3ff; font-size: 18px; font-weight: bold; border-bottom: 1px solid rgba(0, 243, 255, 0.2); padding-bottom: 10px;}
+        .debuff-mode .modal-header { color: #ff003c; border-bottom-color: rgba(255,0,60,0.2); }
+        .close-btn { color: #ff003c; cursor: pointer; font-size: 20px; padding: 0 5px;}
+        .modal-body { color: #ccc; font-size: 14px; text-align: center; margin: 5px 0; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; line-height: 1.5; }
+        .modal-footer { display: flex; gap: 10px; width: 100%;}
+        .modal-confirm-btn, .modal-cancel-btn { flex: 1; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; text-align: center; border: 1px solid transparent; transition: 0.1s; }
+        .modal-cancel-btn { background: rgba(0, 243, 255, 0.1); border-color: #00f3ff; color: #00f3ff; }
+        .modal-confirm-btn { background: rgba(255, 0, 204, 0.1); border-color: #ff00cc; color: #ff00cc; box-shadow: 0 0 10px rgba(255, 0, 204, 0.2); }
+        .buff-container { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+        .buff-card, .debuff-card { border-radius: 8px; padding: 12px; text-align: left; cursor: pointer; transition: 0.2s; }
+        .buff-card { background: linear-gradient(135deg, rgba(0, 243, 255, 0.05), rgba(0, 243, 255, 0.02)); border: 1px solid #00a8ff; }
+        .debuff-card { background: linear-gradient(135deg, rgba(255, 0, 60, 0.1), rgba(255, 0, 60, 0.02)); border: 1px solid #ff003c; }
+        .buff-title { color: #00f3ff; font-weight: bold; font-size: 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+        .debuff-title { color: #ff003c; font-weight: bold; font-size: 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+        .buff-icon-canvas { display: block; flex-shrink: 0; }
+        .buff-desc { color: #aaa; font-size: 12px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <div id="screen-login" class="screen active">
+        <h1>防禦陣線：無盡星海</h1>
+        <div class="login-box">
+            <div class="login-title">指揮官識別系統</div>
+            <input type="text" id="username-input" class="login-input" placeholder="請輸入指揮官代號..." maxlength="12">
+            <button class="start-btn" style="padding: 15px 30px; font-size: 18px;" onclick="systemLogin()">系統連線</button>
+            <div class="login-hint">進度將自動綁定於您的裝置。</div>
+        </div>
+    </div>
+
+    <div id="screen-levels" class="screen">
+        <h1>防禦陣線：無盡星海</h1>
+        <div class="user-info-bar" style="width: 100%; margin-bottom: 15px;">
+            <div class="commander-name">👤 指揮官：<span id="display-username">---</span></div>
+            <button class="logout-btn" onclick="systemLogout()">登出切換</button>
+        </div>
+        
+        <div class="home-content" style="width: 100%; background: rgba(0, 243, 255, 0.05); padding: 20px; border-radius: 12px; border: 1px solid rgba(0, 243, 255, 0.2); text-align: center;">
+            <h2 style="color: #fff; margin-bottom: 15px; font-size: 20px;">戰役：無盡防禦戰</h2>
+            <p style="color: #aaa; font-size: 13px; line-height: 1.6; margin-bottom: 25px;">
+                敵人將隨著波次 <span style="color:#ff003c;">逐漸增強血量與數量</span>。<br>
+                每 <span style="color:#00f3ff;">10</span> 波遭遇 BOSS 並獲得戰術晶片。<br>
+                每 <span style="color:#ff003c;">20</span> 波將承受深空負面效應！<br>
+                請善用疊加進化與科技升級。
+            </p>
+            <button class="start-btn" onclick="enterBattle()">進入戰場</button>
+        </div>
+    </div>
+
+    <div id="screen-mission-menu" class="screen">
+        <h1>防禦陣線：無盡星海</h1>
+        <div class="user-info-bar" style="width: 100%; margin-bottom: 15px;">
+            <div class="commander-name">👤 指揮官：<span id="display-username-mission">---</span></div>
+            <button class="logout-btn" onclick="systemLogout()">登出切換</button>
+        </div>
+        
+        <div class="home-content" style="width: 100%; background: rgba(255, 0, 204, 0.05); padding: 20px; border-radius: 12px; border: 1px solid rgba(255, 0, 204, 0.2); text-align: center;">
+            <h2 style="color: #ff00cc; margin-bottom: 15px; font-size: 20px;">任務：隕石突圍</h2>
+            <p style="color: #aaa; font-size: 13px; line-height: 1.6; margin-bottom: 25px;">
+                駕駛戰機穿梭星空，擊落敵軍以收集科技點數！<br>
+                <span style="color:#00f3ff;">敵軍也會發射雷射反擊</span>，請注意閃避。<br>
+                收集的點數可共通使用於防禦塔升級。
+            </p>
+            <button class="start-btn" style="border-color:#ff00cc; color:#ff00cc; box-shadow: 0 0 15px rgba(255, 0, 204, 0.4);" onclick="enterMission()">切入星域</button>
+        </div>
+    </div>
+    
+    <div id="screen-upgrades" class="screen">
+        <div class="upgrade-header">
+            <h1 style="margin:0; font-size:22px;">科技研究所</h1>
+            <div class="tech-points">科技點: <span id="tech-points-display">0</span></div>
+        </div>
+        <div class="upgrade-list" id="upgrades-list">
+            </div>
+    </div>
+
+    <div id="screen-gacha" class="screen">
+        <div class="upgrade-header">
+            <h1 style="margin:0; font-size:22px;">星際軍備盲盒</h1>
+            <div class="tech-points">科技點: <span id="gacha-points">0</span></div>
+        </div>
+        <div class="sys-card" style="padding: 15px;">
+            <div class="gacha-display">
+                <div id="gacha-box-element" class="gacha-box" onclick="drawGacha()">📦</div>
+                <div id="gacha-result" class="gacha-result-text"></div>
+            </div>
+            <div style="text-align:center; font-size:13px; color:#aaa; margin-bottom:5px;">
+                每次抽取花費 <span style="color:#ffeb3b; font-weight:bold;">500 科技點數</span>
+            </div>
+            <div style="text-align:center; font-size:11px; color:#8ab4f8; margin-bottom:15px; line-height: 1.5;">
+                50%點數返還 | 30%塔防初期能量 | 15%抽到神器鑰匙<br><span style="color:#ff00ff;">5%限定隱藏塔【電漿連鎖塔】</span>
+            </div>
+            <button class="start-btn" style="width: 100%; font-size: 16px; padding: 12px; border-color:#ff00ff; color:#ff00ff; box-shadow: 0 0 10px rgba(255,0,255,0.4);" onclick="drawGacha()">
+                🎲 注入點數進行抽取
+            </button>
+        </div>
+    </div>
+
+    <div id="screen-relics" class="screen">
+        <div class="upgrade-header">
+            <h1 style="margin:0; font-size:22px;">遠古神器室</h1>
+            <div class="tech-points" style="border-color:#ff00cc; color:#ff00cc; background:rgba(255,0,204,0.1);">鑰匙: <span id="relics-keys">0</span></div>
+        </div>
+        <button class="start-btn" style="width: 100%; padding:10px; font-size:14px; margin-bottom: 15px; border-color:#ff00cc; color:#ff00cc;" onclick="openRelicChest()">開啟寶箱 (耗 1 鑰匙)</button>
+        <div class="item-list">
+            <div class="sys-card relic-card locked" id="relic-battery">
+                <div class="sys-info"><div class="sys-title">🔋 超空間電池</div><span class="relic-status" id="status-battery">未解鎖</span></div>
+                <div class="sys-desc">塔防：能量回復率與初始能量提升。<br>突圍：戰機基礎射速提高20%。</div>
+            </div>
+            <div class="sys-card relic-card locked" id="relic-shield">
+                <div class="sys-info"><div class="sys-title">🛡️ 奈米裝甲片</div><span class="relic-status" id="status-shield">未解鎖</span></div>
+                <div class="sys-desc">塔防：開局自動隨機部署一座防禦塔。<br>突圍：開局獲得一次撞擊免死護盾。</div>
+            </div>
+            <div class="sys-card relic-card locked" id="relic-greed">
+                <div class="sys-info"><div class="sys-title">💰 貪婪收集器</div><span class="relic-status" id="status-greed">未解鎖</span></div>
+                <div class="sys-desc">雙模式共通：獲得的科技點數永久增加 20%。</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-workshop" class="screen">
+        <div class="upgrade-header">
+            <h1 style="margin:0; font-size:22px;">戰機改裝車間</h1>
+            <div class="tech-points">科技點: <span id="workshop-points">0</span></div>
+        </div>
+        <div class="item-list">
+            <div class="sys-card ship-card equipped" id="ship-card-0">
+                <div class="sys-info">
+                    <div class="sys-title">🔷 標準突擊者</div>
+                    <span class="equipped-badge" id="badge-ship-0">配備中</span>
+                </div>
+                <div class="sys-desc">均衡型作戰星艦，發射標準能量彈。</div>
+                <button class="header-btn" style="width:100%; margin-top:5px; padding:6px; font-size:14px;" onclick="selectShip(0)">切換</button>
+            </div>
+            <div class="sys-card ship-card" id="ship-card-1">
+                <div class="sys-info">
+                    <div class="sys-title">🔺 重裝攔截艦</div>
+                    <div class="sys-cost" id="cost-ship-1">已解鎖</div>
+                </div>
+                <div class="sys-desc">移動稍慢，但有 <span style="color:#ff4d4d">2 點血量</span>，且發射<span style="color:#ffeb3b">三向散彈</span>！</div>
+                <button class="header-btn" style="border-color:#ff4d4d; color:#ff4d4d; width:100%; margin-top:5px; padding:6px; font-size:14px;" id="btn-ship-1" onclick="selectShip(1)">解鎖 (1500點)</button>
+            </div>
+            <div class="sys-card ship-card" id="ship-card-2">
+                <div class="sys-info">
+                    <div class="sys-title">🟢 光速隱形機</div>
+                    <div class="sys-cost" id="cost-ship-2">解鎖需 3000 點</div>
+                </div>
+                <div class="sys-desc">極速飆升。<span style="color:#4caf50">每隔 15 秒自動進入 3 秒無敵隱形</span>！</div>
+                <button class="header-btn" style="border-color:#4caf50; color:#4caf50; width:100%; margin-top:5px; padding:6px; font-size:14px;" id="btn-ship-2" onclick="selectShip(2)">解鎖 (3000點)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-mining" class="screen">
+        <div class="upgrade-header">
+            <h1 style="margin:0; font-size:22px;">無人機採礦</h1>
+            <div class="tech-points">科技點: <span id="mining-points">0</span></div>
+        </div>
+        
+        <div class="sys-card" style="padding: 15px;">
+            <div class="mining-stats">
+                <div class="stat-box">
+                    <div class="stat-label">採礦速率</div>
+                    <div class="stat-val" id="mining-rate-display">10 點/小時</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">儲存容量上限</div>
+                    <div class="stat-val" id="mining-max-display">500 點</div>
+                </div>
+            </div>
+            
+            <div style="font-size:13px; margin-bottom:5px; display:flex; justify-content:space-between;">
+                <span>🔋 當前無人機貨艙積蓄：</span>
+                <span id="mining-current-amt" style="font-weight:bold; color:#4caf50;">0</span>
+            </div>
+            <div class="progress-container">
+                <div id="mining-progress" class="progress-bar"></div>
+            </div>
+            
+            <button class="start-btn" style="width: 100%; font-size: 16px; padding: 12px; border-color: #4caf50; color: #4caf50; box-shadow: 0 0 10px rgba(76, 175, 80, 0.4); margin-bottom:15px;" onclick="collectMiningPoints()">
+                📥 部署無人機並收取
+            </button>
+            
+            <div style="border-top:1px solid rgba(0,243,255,0.2); padding-top:10px;">
+                <div style="font-size:12px; font-weight:bold; color:#00f3ff; margin-bottom:8px;">🛠️ 無人機硬體升級：</div>
+                <div style="display:flex; gap:10px;">
+                    <button class="header-btn" style="flex:1; padding:8px; font-size:11px;" id="btn-upgrade-mine-rate" onclick="upgradeMineHardware('rate')">
+                        升級速率
+                    </button>
+                    <button class="header-btn" style="flex:1; padding:8px; font-size:11px;" id="btn-upgrade-mine-cap" onclick="upgradeMineHardware('cap')">
+                        升級容量
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-battle" class="screen">
+        <div id="battle-header">
+            <button class="header-btn danger" onclick="requestExit()">◄ 撤退</button>
+            <div id="base-health-container"><div id="base-health-fill"></div><div id="base-health-text">10 / 10</div></div>
+            
+            <div style="font-size:11px; color:#ffd700; font-weight:bold; margin-right:4px; white-space:nowrap;">✨ <span id="battle-tech-points">0</span></div>
+            
+            <div style="display:flex; align-items:center;">
+                <button class="btn-speed" id="btn-speed-toggle" onclick="toggleGameSpeed()">▶ 1x</button>
+                <button class="header-btn" onclick="requestPause()">⏸ 暫停</button>
+            </div>
+        </div>
+        <div id="battle-title-bar">波次 <span id="current-wave">1</span> <span id="wave-type-label" style="color:#ff003c; margin-left:8px;"></span></div>
+        
+        <div id="sell-btn-overlay">賣出 $0</div>
+        
+        <canvas id="game-canvas"></canvas>
+
+        <div id="in-game-upgrade-btn" onclick="toggleInGameUpgradePanel()">⏫<br>升<br>級</div>
+        
+        <div id="in-game-upgrade-panel">
+            <div class="ig-upg-header">
+                <span class="ig-upg-title">升級</span>
+                <span class="ig-upg-close" onclick="toggleInGameUpgradePanel()">✖</span>
+            </div>
+            
+            <div class="ig-upg-list" id="ig-upg-list-container">
+                </div>
+        </div>
+
+        <div id="energy-bar-container">
+            <canvas class="energy-icon-canvas" id="energy-bar-icon-canvas" width="20" height="20"></canvas>
+            <div id="energy-bar-bg"><div id="energy-bar-fill"></div><div id="energy-bar-text">5 / 10</div></div>
+        </div>
+        
+        <div id="card-deck-container">
+            <div class="card" id="card-slot-0"><div class="card-cost"></div><canvas class="card-icon-canvas" width="40" height="40"></canvas><div class="card-name"></div></div>
+            <div class="card" id="card-slot-1"><div class="card-cost"></div><canvas class="card-icon-canvas" width="40" height="40"></canvas><div class="card-name"></div></div>
+            <div class="card" id="card-slot-2"><div class="card-cost"></div><canvas class="card-icon-canvas" width="40" height="40"></canvas><div class="card-name"></div></div>
+            <div class="card" id="card-slot-3"><div class="card-cost"></div><canvas class="card-icon-canvas" width="40" height="40"></canvas><div class="card-name"></div></div>
+        </div>
+        <div id="drag-icon"><canvas id="drag-canvas" width="50" height="50"></canvas></div>
+    </div>
+
+    <div id="screen-mission-game" class="screen">
+        <div id="mission-top-bar">
+            <button class="header-btn" style="border-color:#ff003c; color:#ff003c;" onclick="requestExitMission()">◄ 返回</button>
+            <div style="color: #fff; font-size: 14px; font-weight: bold; text-shadow: 0 0 5px #ff00cc;">科技點: <span id="mission-score" style="color:#ffd700;">0</span></div>
+            <button class="header-btn" id="mission-pause-btn" style="border-color:#ff00cc; color:#ff00cc;" onclick="toggleMissionPause()">⏸ 暫停</button>
+        </div>
+        
+        <canvas id="missionCanvas" style="width: 100%; flex: 1; display: block; background: #030508; touch-action: none;"></canvas>
+        
+        <div id="joystick-zone">
+            <div id="joystick-base">
+                <div id="joystick-knob"></div>
+            </div>
+        </div>
+
+        <div id="mission-game-over">
+            <h1>戰機墜毀</h1>
+            <div class="subtitle">護盾系統已完全離線</div>
+            <div class="reward-text">本次收集科技點數: +<span id="mission-final-score">0</span></div>
+            <button class="start-btn" style="border-color:#ff00cc; color:#ff00cc; padding: 12px 30px; margin-bottom: 15px; font-size: 18px; box-shadow: 0 0 15px rgba(255,0,204,0.2);" onclick="startMission()">再次出擊</button>
+            <button class="header-btn" style="padding: 10px 20px; font-size: 16px; border-color:#555; color:#aaa;" onclick="exitMission()">返回大廳</button>
+        </div>
+    </div>
+
+    <div id="bottom-nav">
+        <button class="nav-btn active" id="nav-btn-levels" onclick="switchTab('levels', this)"><span>⎈</span><span>作戰</span></button>
+        <button class="nav-btn" id="nav-btn-mission" onclick="switchTab('mission-menu', this)"><span>🚀</span><span>任務</span></button>
+        <button class="nav-btn" id="nav-btn-upgrades" onclick="switchTab('upgrades', this)"><span>⇪</span><span>升級</span></button>
+        <button class="nav-btn" id="nav-btn-gacha" onclick="switchTab('gacha', this)"><span>🎁</span><span>盲盒</span></button>
+        <button class="nav-btn" id="nav-btn-relics" onclick="switchTab('relics', this)"><span>💎</span><span>神器</span></button>
+        <button class="nav-btn" id="nav-btn-workshop" onclick="switchTab('workshop', this)"><span>🛸</span><span>車間</span></button>
+        <button class="nav-btn" id="nav-btn-mining" onclick="switchTab('mining', this)"><span>⛏️</span><span>採礦</span></button>
+    </div>
+
+    <div id="modal-overlay">
+        <div class="modal-container" id="modal-container-box">
+            <div class="modal-header"><span id="modal-title">標題</span><span class="close-btn" id="modal-close-x" onclick="closeModal()">✖</span></div>
+            <div class="modal-body" id="modal-body">內容區域</div>
+            <div class="modal-footer" id="modal-footer">
+                <div class="modal-cancel-btn" id="modal-cancel-action" onclick="closeModal()">取消</div>
+                <div class="modal-confirm-btn" id="modal-confirm-action" onclick="closeModal()">確認</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================
+    // 自訂優化版 Alert 彈窗
+    // =========================================
+    function showAlert(msg) {
+        const wasRunning = gameState.running;
+        const wasPaused = gameState.paused;
+        if (wasRunning) gameState.paused = true;
+        
+        document.getElementById('modal-title').innerText = "系統提示";
+        document.getElementById('modal-body').innerHTML = msg;
+        document.getElementById('modal-close-x').style.display = 'block';
+        
+        const modalBox = document.getElementById('modal-container-box');
+        modalBox.classList.remove('debuff-mode');
+        
+        const cBtn = document.getElementById('modal-confirm-action');
+        cBtn.style.display = 'block'; cBtn.innerText = "確認"; 
+        cBtn.onclick = () => { 
+            closeModal(); 
+            if (wasRunning && !wasPaused) gameState.paused = false; 
+        };
+        
+        document.getElementById('modal-cancel-action').style.display = 'none';
+        
+        const overlay = document.getElementById('modal-overlay');
+        overlay.style.display = 'flex'; setTimeout(() => overlay.classList.add('show'), 10);
+    }
+
+    // =========================================
+    // 【修復核心】補回遺失的視窗控制核心函數
+    // =========================================
+    function closeModal() {
+        const modalOverlay = document.getElementById('modal-overlay');
+        modalOverlay.classList.remove('show');
+        setTimeout(() => {
+            modalOverlay.style.display = 'none';
+            if (gameState && gameState.running && gameState.hp > 0 && !gameState.isSelectingBuff) {
+                gameState.paused = false;
+            }
+        }, 200);
+    }
+
+    function showModal(title, textHTML, confirmAction, cancelAction, showX = true, isDebuff = false) {
+        if (gameState) gameState.paused = true;
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('modal-body').innerHTML = textHTML;
+        document.getElementById('modal-close-x').style.display = showX ? 'block' : 'none';
+
+        const modalBox = document.getElementById('modal-container-box');
+        if (isDebuff) modalBox.classList.add('debuff-mode');
+        else modalBox.classList.remove('debuff-mode');
+
+        const cBtn = document.getElementById('modal-confirm-action');
+        if (confirmAction) {
+            cBtn.style.display = 'block';
+            cBtn.innerText = confirmAction.text;
+            cBtn.onclick = () => { closeModal(); confirmAction.action(); };
+        } else {
+            cBtn.style.display = 'none';
+        }
+
+        const cancelBtn = document.getElementById('modal-cancel-action');
+        if (cancelAction) {
+            cancelBtn.style.display = 'block';
+            cancelBtn.innerText = cancelAction.text;
+            cancelBtn.onclick = () => { closeModal(); cancelAction.action(); };
+        } else {
+            cancelBtn.style.display = 'none';
+        }
+
+        const overlay = document.getElementById('modal-overlay');
+        overlay.style.display = 'flex';
+        setTimeout(() => overlay.classList.add('show'), 10);
+    }
+
+    function requestExit() {
+        showModal("離開遊戲", "指揮官，確定要撤退嗎？<br>（已獲得的科技點數會保留）", {text:"是",action:exitBattle}, {text:"取消",action:closeModal});
+    }
+
+    function requestPause() {
+        showModal("遊戲暫停", "<span style='color:#00f3ff;'>遊戲暫停中</span><br>指揮官，部隊待命中。", {text:"繼續",action:closeModal}, {text:"離開",action:exitBattle});
+    }
+
+    function checkGameOver() {
+        if (gameState.hp <= 0) {
+            saveProgress();
+            showModal("遊戲結束", `<span style='color:#ff003c;font-weight:bold;font-size:18px;'>防線已全面崩潰！</span><br><br>你成功防守了 <span style='color:#ffd700;font-size:18px;'>${gameState.wave}</span> 波次。<br><br>本次獲得科技點數: <span style='color:#00f3ff;font-size:18px;'>+${gameState.earnedPoints}</span>`, {text:"重新開始",action:startGameState}, {text:"返回主選單",action:exitBattle}, false);
+        }
+    }
+
+    // =========================================
+    // 帳號與存檔系統 (包含擴充資料防呆)
+    // =========================================
+    let currentUser = "";
+    let metaData = {};
+
+    function getDefaultMetaData() {
+        return {
+            techPoints: 100, 
+            keys: 0,
+            unlockedPlasma: false,
+            relics: { battery: false, shield: false, greed: false },
+            unlockedShips: [true, false, false],
+            currentShip: 0,
+            mining: { lvlRate: 1, lvlCap: 1, lastTime: Date.now(), savedPoints: 0 },
+            towers: {
+                'machineGun': { id: 'machineGun', title: '機槍塔', level: 1, maxStar: 2, baseDmg: 6, dmgGrowth: 2.0 },
+                'laser':      { id: 'laser', title: '雷射塔', level: 1, maxStar: 2, baseDmg: 0.4, dmgGrowth: 0.2 },
+                'ice':        { id: 'ice', title: '冰凍塔', level: 1, maxStar: 2, baseDmg: 3, dmgGrowth: 1.5 },
+                'sniper':     { id: 'sniper', title: '狙擊塔', level: 1, maxStar: 2, baseDmg: 30, dmgGrowth: 10.0 }
+            }
+        };
+    }
+
+    function systemLogin() {
+        const input = document.getElementById('username-input').value.trim();
+        if (!input) { showAlert("請輸入指揮官代號！"); return; }
+        currentUser = input;
+        const savedData = localStorage.getItem('defense_save_final_' + currentUser);
+        if (savedData) {
+            metaData = JSON.parse(savedData);
+            // 舊版存檔資料擴充補丁
+            if (metaData.keys === undefined) metaData.keys = 0;
+            if (metaData.unlockedPlasma === undefined) metaData.unlockedPlasma = false;
+            if (!metaData.relics) metaData.relics = { battery: false, shield: false, greed: false };
+            if (!metaData.unlockedShips) metaData.unlockedShips = [true, false, false];
+            if (metaData.currentShip === undefined) metaData.currentShip = 0;
+            if (!metaData.mining) metaData.mining = { lvlRate: 1, lvlCap: 1, lastTime: Date.now(), savedPoints: 0 };
+            
+            Object.keys(metaData.towers).forEach(k => {
+                if(metaData.towers[k].maxStar < 2) metaData.towers[k].maxStar = 2;
+            });
+            if (metaData.unlockedPlasma && !metaData.towers['plasma']) {
+                metaData.towers['plasma'] = { id: 'plasma', title: '連鎖電漿', level: 1, maxStar: 2, baseDmg: 8, dmgGrowth: 3.5 };
+            }
+        } else { 
+            metaData = getDefaultMetaData(); saveProgress(); 
+        }
+
+        document.getElementById('display-username').innerText = currentUser;
+        document.getElementById('display-username-mission').innerText = currentUser;
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-levels').classList.add('active');
+        document.getElementById('bottom-nav').style.display = 'flex';
+        
+        calculateOfflineMining();
+        switchTab('levels', document.getElementById('nav-btn-levels'));
+    }
+
+    function systemLogout() {
+        saveProgress(); currentUser = ""; document.getElementById('username-input').value = "";
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-login').classList.add('active');
+        document.getElementById('bottom-nav').style.display = 'none';
+    }
+
+    function saveProgress() { if (currentUser) localStorage.setItem('defense_save_final_' + currentUser, JSON.stringify(metaData)); }
+
+    // =========================================
+    // 局外永久成長系統 (花費較高，具備突破)
+    // =========================================
+    function getTowerBaseDamage(type) { 
+        let t = metaData.towers[type]; 
+        let inGameLvl = (gameState.running && gameState.inGameTowerLevels) ? (gameState.inGameTowerLevels[type] || 0) : 0;
+        return t.baseDmg + (t.level + inGameLvl - 1) * t.dmgGrowth; 
+    }
+    
+    function getUpgradeCost(level) { return 30 + Math.floor((level - 1) / 3) * 15; }
+    function getBreakCost(maxStar) { return 150 + (maxStar - 1) * 80; }
+
+    function renderUpgrades() {
+        document.getElementById('tech-points-display').innerText = Math.floor(metaData.techPoints);
+        const container = document.getElementById('upgrades-list');
+        container.innerHTML = '';
+        
+        Object.keys(metaData.towers).forEach(type => {
+            let data = metaData.towers[type];
+            let currentDmg = data.baseDmg + (data.level - 1) * data.dmgGrowth;
+            let nextDmg = currentDmg + data.dmgGrowth;
+            let upgCost = getUpgradeCost(data.level);
+            let breakCost = getBreakCost(data.maxStar);
+            let canUpg = metaData.techPoints >= upgCost;
+            let canBreak = metaData.techPoints >= breakCost && data.maxStar < 5;
+            let breakText = data.maxStar >= 5 ? '已滿階' : `突破 $${breakCost}`;
+
+            container.innerHTML += `
+            <div class="upgrade-card">
+                <div class="upgrade-icon-wrapper"><canvas id="upg-icon-${type}" width="40" height="40"></canvas></div>
+                <div class="upgrade-info">
+                    <div class="upgrade-name">${data.title} <span class="upgrade-lvl">Lv.${data.level}</span></div>
+                    <div class="upgrade-stats">開局基礎傷害: <span class="val">${currentDmg.toFixed(1)}</span> <span style="color:#555;">(→ ${nextDmg.toFixed(1)})</span><br>星級上限: <span class="highlight">${'★'.repeat(data.maxStar)}</span></div>
+                </div>
+                <div class="upgrade-actions">
+                    <div class="btn-upg ${canUpg ? '' : 'btn-disabled'}" onclick="buyUpgrade('${type}')">升級 $${upgCost}</div>
+                    <div class="btn-break ${canBreak ? '' : 'btn-disabled'}" onclick="buyBreakthrough('${type}')">${breakText}</div>
+                </div>
+            </div>`;
+        });
+        setTimeout(() => {
+            Object.keys(metaData.towers).forEach(type => {
+                const ctx = document.getElementById(`upg-icon-${type}`).getContext('2d');
+                ctx.fillStyle = '#1a1d2e'; ctx.beginPath(); ctx.arc(20, 20, 18, 0, Math.PI*2); ctx.fill();
+                ctx.strokeStyle = TOWER_DATA[type].color; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; TOWER_DATA[type].drawIcon(ctx, 20, 20, 20);
+            });
+        }, 0);
+    }
+
+    window.buyUpgrade = function(type) { 
+        let cost = getUpgradeCost(metaData.towers[type].level); 
+        if (metaData.techPoints >= cost) { 
+            metaData.techPoints -= cost; metaData.towers[type].level++; saveProgress(); renderUpgrades(); 
+        } else {
+            showAlert("<span style='color:#ff003c;'>科技點數不足！</span><br>請前往作戰或任務收集點數。"); 
+        }
+    }
+    
+    window.buyBreakthrough = function(type) { 
+        let cost = getBreakCost(metaData.towers[type].maxStar); 
+        if (metaData.techPoints >= cost && metaData.towers[type].maxStar < 5) { 
+            metaData.techPoints -= cost; metaData.towers[type].maxStar++; saveProgress(); renderUpgrades(); 
+        } else {
+            if(metaData.towers[type].maxStar >= 5) showAlert("星級已達最高境界！");
+            else showAlert("<span style='color:#ff003c;'>科技點數不足！</span>"); 
+        }
+    }
+
+    // =========================================
+    // 全新系統：盲盒、神器、車間、採礦 的渲染與操作
+    // =========================================
+    function renderGacha() { document.getElementById('gacha-points').innerText = Math.floor(metaData.techPoints); }
+    function renderRelics() {
+        document.getElementById('relics-keys').innerText = metaData.keys;
+        for(let key in metaData.relics) {
+            const card = document.getElementById('relic-' + key);
+            const status = document.getElementById('status-' + key);
+            if(metaData.relics[key]) {
+                card.classList.remove('locked'); status.innerText = "已啟動"; status.classList.add('active-status');
+            } else {
+                card.classList.add('locked'); status.innerText = "未解鎖"; status.classList.remove('active-status');
+            }
+        }
+    }
+    function renderWorkshop() {
+        document.getElementById('workshop-points').innerText = Math.floor(metaData.techPoints);
+        for(let i=1; i<=2; i++) {
+            const btn = document.getElementById('btn-ship-' + i);
+            const costText = document.getElementById('cost-ship-' + i);
+            if(metaData.unlockedShips[i]) { 
+                costText.innerText = "已解鎖"; btn.innerText = "裝備切換"; 
+            } else {
+                let cost = i===1?1500:3000;
+                costText.innerText = `解鎖需 ${cost} 點`; btn.innerText = `解鎖 (${cost}點)`;
+            }
+        }
+        for(let i=0; i<=2; i++) {
+            const card = document.getElementById('ship-card-' + i);
+            const badge = document.getElementById('badge-ship-' + i) || card.querySelector('.equipped-badge');
+            if(metaData.currentShip === i) {
+                card.classList.add('equipped');
+                if(!badge) { let b = document.createElement('span'); b.className="equipped-badge"; b.innerText="配備中"; card.querySelector('.sys-info').appendChild(b); }
+            } else {
+                card.classList.remove('equipped'); if(badge) badge.remove();
+            }
+        }
+    }
+    function renderMining() {
+        document.getElementById('mining-points').innerText = Math.floor(metaData.techPoints);
+        const rate = metaData.mining.lvlRate * 10; 
+        const cap = metaData.mining.lvlCap * 500;  
+        
+        document.getElementById('mining-rate-display').innerText = rate + " /時";
+        document.getElementById('mining-max-display').innerText = cap;
+        
+        let costRate = metaData.mining.lvlRate * 100;
+        let costCap = metaData.mining.lvlCap * 150;
+        
+        document.getElementById('btn-upgrade-mine-rate').innerHTML = metaData.mining.lvlRate >= 10 ? "已達上限" : `升級速率<br>(花費: ${costRate})`;
+        document.getElementById('btn-upgrade-mine-cap').innerHTML = metaData.mining.lvlCap >= 10 ? "已達上限" : `升級容量<br>(花費: ${costCap})`;
+        
+        document.getElementById('mining-current-amt').innerText = Math.floor(metaData.mining.savedPoints);
+        const pct = Math.min(100, (metaData.mining.savedPoints / cap) * 100);
+        document.getElementById('mining-progress').style.width = pct + "%";
+    }
+
+    let isDrawing = false;
+    function drawGacha() {
+        if(isDrawing) return;
+        if(metaData.techPoints < 500) { showAlert("<span style='color:#ff003c;'>科技點數不足！</span><br>每次抽取需 500 點。"); return; }
+        metaData.techPoints -= 500; isDrawing = true; saveProgress(); renderGacha();
+
+        const box = document.getElementById('gacha-box-element');
+        const resText = document.getElementById('gacha-result');
+        box.style.display = 'block'; resText.style.display = 'none'; box.classList.add('gacha-shake');
+
+        setTimeout(() => {
+            box.classList.remove('gacha-shake'); box.style.display = 'none'; resText.style.display = 'block'; isDrawing = false;
+            const rand = Math.random() * 100;
+            let msg = "";
+            if (rand < 5) {
+                if (!metaData.unlockedPlasma) { 
+                    metaData.unlockedPlasma = true; 
+                    metaData.towers['plasma'] = { id: 'plasma', title: '連鎖電漿', level: 1, maxStar: 2, baseDmg: 8, dmgGrowth: 3.5 };
+                    msg = "🎉 極稀有！解鎖隱藏塔：【電漿連鎖塔】！已加入卡池！"; 
+                } else { 
+                    metaData.techPoints += 600; msg = "抽中重複的【電漿連鎖塔】，退回 600 點數！"; 
+                }
+            } else if (rand < 20) {
+                metaData.keys += 1; msg = "獲得：💎 遠古神器箱鑰匙 x1 ！";
+            } else if (rand < 50) {
+                msg = "獲得：🔋 塔防戰術支援！下一局防禦陣線開局能量 +4！";
+                window.gachaEnergyBonus = (window.gachaEnergyBonus || 0) + 4;
+            } else {
+                const cashback = Math.floor(Math.random() * 250) + 100; metaData.techPoints += cashback; msg = `物資返還：🛸 科技點數 +${cashback}。`;
+            }
+            resText.innerHTML = msg; saveProgress(); renderGacha();
+        }, 1200);
+    }
+
+    function openRelicChest() {
+        if(metaData.keys < 1) { showAlert("沒有神器鑰匙！<br>請透過【軍備盲盒】抽取獲得。"); return; }
+        if(metaData.relics.battery && metaData.relics.shield && metaData.relics.greed) { showAlert("神器已全解鎖！"); return; }
+        metaData.keys--;
+        const pool = [];
+        if(!metaData.relics.battery) pool.push('battery');
+        if(!metaData.relics.shield) pool.push('shield');
+        if(!metaData.relics.greed) pool.push('greed');
+        const rolled = pool[Math.floor(Math.random() * pool.length)];
+        metaData.relics[rolled] = true;
+        let name = rolled==='battery'?'超空間電池':rolled==='shield'?'奈米裝甲片':'貪婪收集器';
+        showAlert(`✨ 轟鳴！你喚醒了遠古神器：<br>【${name}】！`);
+        saveProgress(); renderRelics();
+    }
+
+    function selectShip(idx) {
+        if(metaData.unlockedShips[idx]) { 
+            metaData.currentShip = idx; saveProgress(); renderWorkshop(); 
+        } else {
+            let cost = idx === 1 ? 1500 : 3000;
+            if(metaData.techPoints >= cost) { 
+                metaData.techPoints -= cost; metaData.unlockedShips[idx] = true; metaData.currentShip = idx; 
+                saveProgress(); showAlert("新戰機解鎖且配備成功！"); renderWorkshop(); 
+            } else { 
+                showAlert(`<span style='color:#ff003c;'>科技點數不足！</span><br>解鎖這台戰機需要 ${cost} 點。`); 
+            }
+        }
+    }
+
+    function calculateOfflineMining() {
+        const now = Date.now();
+        const diffHours = (now - metaData.mining.lastTime) / (1000 * 60 * 60);
+        if(diffHours > 0) {
+            const rate = metaData.mining.lvlRate * 10;
+            const cap = metaData.mining.lvlCap * 500;
+            metaData.mining.savedPoints = Math.min(cap, metaData.mining.savedPoints + (diffHours * rate));
+            metaData.mining.lastTime = now;
+        }
+    }
+    
+    function collectMiningPoints() {
+        calculateOfflineMining();
+        const amt = Math.floor(metaData.mining.savedPoints);
+        if(amt <= 0) { showAlert("礦倉目前空空如也，<br>請等待無人機採集一段時間再來提取！"); return; }
+        metaData.techPoints += amt; metaData.mining.savedPoints = 0; metaData.mining.lastTime = Date.now();
+        saveProgress();
+        showAlert(`📥 成功提取！<br><span style='color:#ffd700; font-size:18px;'>${amt} 點數</span> 已匯入帝國金庫！`);
+        renderMining();
+    }
+    
+    function upgradeMineHardware(type) {
+        calculateOfflineMining();
+        if(type === 'rate' && metaData.mining.lvlRate < 10) {
+            let cost = metaData.mining.lvlRate * 100;
+            if(metaData.techPoints >= cost) { metaData.techPoints -= cost; metaData.mining.lvlRate++; saveProgress(); }
+            else showAlert(`<span style='color:#ff003c;'>科技點數不足！</span><br>升級需要 ${cost} 點。`);
+        } else if(type === 'cap' && metaData.mining.lvlCap < 10) {
+            let cost = metaData.mining.lvlCap * 150;
+            if(metaData.techPoints >= cost) { metaData.techPoints -= cost; metaData.mining.lvlCap++; saveProgress(); }
+            else showAlert(`<span style='color:#ff003c;'>科技點數不足！</span><br>升級需要 ${cost} 點。`);
+        }
+        renderMining();
+    }
+    setInterval(() => { if(document.getElementById('screen-mining').classList.contains('active')) { calculateOfflineMining(); renderMining(); } }, 5000);
+
+    // =========================================
+    // 畫面導航
+    // =========================================
+    function switchTab(tabName, btnElement) { 
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); 
+        document.getElementById('screen-' + tabName).classList.add('active'); 
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); 
+        if (btnElement) btnElement.classList.add('active'); 
+        
+        if (tabName === 'upgrades') renderUpgrades(); 
+        if (tabName === 'gacha') renderGacha();
+        if (tabName === 'relics') renderRelics();
+        if (tabName === 'workshop') renderWorkshop();
+        if (tabName === 'mining') { calculateOfflineMining(); renderMining(); }
+    }
+
+    function enterBattle() { document.getElementById('bottom-nav').style.display = 'none'; document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById('screen-battle').classList.add('active'); startGameState(); }
+    function exitBattle() { stopGameState(); closeModal(); hideSellButton(); document.getElementById('bottom-nav').style.display = 'flex'; document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); switchTab('levels', document.getElementById('nav-btn-levels')); }
+
+
+    // =========================================
+    // 局內側滑微型直行升級視窗
+    // =========================================
+    function toggleInGameUpgradePanel() {
+        const panel = document.getElementById('in-game-upgrade-panel');
+        if (panel.classList.contains('open')) {
+            panel.classList.remove('open');
+        } else {
+            updateInGameUpgradeUI();
+            panel.classList.add('open');
+        }
+    }
+
+    function getInGameTowerUpgradeCost(type) {
+        let currentInGameLvl = gameState.inGameTowerLevels[type] || 0;
+        return 5 + currentInGameLvl * 4;
+    }
+
+    function updateInGameUpgradeUI() {
+        const container = document.getElementById('ig-upg-list-container');
+        container.innerHTML = '';
+        
+        Object.keys(metaData.towers).forEach(type => {
+            let data = metaData.towers[type];
+            let lvl = gameState.inGameTowerLevels[type] || 0;
+            let cost = getInGameTowerUpgradeCost(type);
+            
+            let btnClass = metaData.techPoints >= cost ? "ig-upg-btn" : "ig-upg-btn disabled";
+            
+            container.innerHTML += `
+            <div class="ig-upg-item">
+                <span class="ig-upg-name">${data.title}<span class="ig-upg-lvl">+Lv.${lvl}</span></span>
+                <button class="${btnClass}" onclick="buyInGameTowerUpgrade('${type}')">升級 $${cost}</button>
+            </div>
+            `;
+        });
+        
+        if (document.getElementById('battle-tech-points')) {
+            document.getElementById('battle-tech-points').innerText = metaData.techPoints;
+        }
+    }
+
+    window.buyInGameTowerUpgrade = function(type) {
+        let cost = getInGameTowerUpgradeCost(type);
+        if (metaData.techPoints >= cost) {
+            metaData.techPoints -= cost; 
+            gameState.inGameTowerLevels[type] = (gameState.inGameTowerLevels[type] || 0) + 1;
+            
+            saveProgress();
+            updateUIBars();
+            updateInGameUpgradeUI();
+            
+            gameState.towers.forEach(t => {
+                if (t.id === type) {
+                    t.upgradeEffect = 1.0;
+                    spawnParticles(t.x, t.y, TOWER_DATA[type].color, 12, 'upgrade');
+                }
+            });
+        } else {
+            showAlert("<span style='color:#ff003c;'>科技點數不足！</span>"); 
+        }
+    }
+
+
+    // =========================================
+    // 遊戲核心與視覺邏輯
+    // =========================================
+    function drawMachineGunIcon(ctx, x, y, size) { ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x-size*0.4, y-size*0.3); ctx.lineTo(x+size*0.4, y-size*0.3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-size*0.4, y+size*0.3); ctx.lineTo(x+size*0.4, y+size*0.3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y-size*0.5); ctx.lineTo(x, y+size*0.5); ctx.stroke(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x, y, size*0.15, 0, Math.PI*2); ctx.fill(); }
+    function drawLaserIcon(ctx, x, y, size) { ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x, y, size*0.3, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x, y-size*0.5); ctx.lineTo(x, y+size*0.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-size*0.5, y); ctx.lineTo(x+size*0.5, y); ctx.stroke(); ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x, y, size*0.2, 0, Math.PI*2); ctx.stroke(); }
+    function drawIceIcon(ctx, x, y, size) { ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.lineCap='round'; for(let i=0;i<6;i++){ ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x+size*0.5*Math.cos(i*Math.PI/3), y+size*0.5*Math.sin(i*Math.PI/3)); ctx.stroke(); } ctx.beginPath(); ctx.rect(x-size*0.3, y-size*0.3, size*0.6, size*0.6); ctx.stroke(); }
+    function drawSniperIcon(ctx, x, y, size) { ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x, y, size*0.45, 0, Math.PI*2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y-size*0.5); ctx.lineTo(x, y-size*0.1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y+size*0.5); ctx.lineTo(x, y+size*0.1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-size*0.5, y); ctx.lineTo(x-size*0.1, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x+size*0.5, y); ctx.lineTo(x+size*0.1, y); ctx.stroke(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x, y, size*0.1, 0, Math.PI*2); ctx.fill(); }
+    function drawPlasmaIcon(ctx, x, y, size) { ctx.strokeStyle='#ff9800'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x, y, size*0.4, 0, Math.PI*2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-size*0.3, y-size*0.3); ctx.lineTo(x+size*0.3, y+size*0.3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x+size*0.3, y-size*0.3); ctx.lineTo(x-size*0.3, y+size*0.3); ctx.stroke(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x, y, size*0.15, 0, Math.PI*2); ctx.fill(); }
+    function drawEnergyIcon(ctx, x, y, size) { ctx.strokeStyle='#00d2ff'; ctx.lineWidth=1.5; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); for(let i=0;i<6;i++){ const px=x+size*0.5*Math.cos(i*Math.PI/3-Math.PI/2); const py=y+size*0.5*Math.sin(i*Math.PI/3-Math.PI/2); if(i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py); } ctx.closePath(); ctx.stroke(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x, y, size*0.2, 0, Math.PI*2); ctx.fill(); ctx.lineWidth=1; for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(x-size*0.3*Math.cos(i*Math.PI/1.5), y-size*0.3*Math.sin(i*Math.PI/1.5)); ctx.lineTo(x+size*0.3*Math.cos(i*Math.PI/1.5), y+size*0.3*Math.sin(i*Math.PI/1.5)); ctx.stroke(); } }
+
+    const canvas = document.getElementById('game-canvas'); const ctx = canvas.getContext('2d');
+    const dragIcon = document.getElementById('drag-icon'); const dragCtx = document.getElementById('drag-canvas').getContext('2d');
+    
+    const TOWER_DATA = {
+        'machineGun': { cost: 3, color: '#00f3ff', range: 100, fireRate: 30, type: 'projectile', bulletSpeed: 5, drawIcon: drawMachineGunIcon },
+        'laser':      { cost: 5, color: '#ff00cc', range: 120, fireRate: 1, type: 'laser', drawIcon: drawLaserIcon },
+        'ice':        { cost: 4, color: '#0066ff', range: 90, fireRate: 60, type: 'aoe', slowEffect: 0.5, drawIcon: drawIceIcon },
+        'sniper':     { cost: 6, color: '#ffaa00', range: 250, fireRate: 120, type: 'projectile', bulletSpeed: 10, drawIcon: drawSniperIcon },
+        'plasma':     { cost: 6, color: '#ff9800', range: 85, fireRate: 45, type: 'plasma', drawIcon: drawPlasmaIcon }
+    };
+
+    let gameState = { 
+        running: false, paused: false, isSelectingBuff: false, 
+        gameSpeed: 1, 
+        inGameTowerLevels: {}, 
+        hp: 10, maxHp: 10, energy: 5, maxEnergy: 10, wave: 1, enemiesSpawned: 0, 
+        gridSize: 0, cols: 8, path: [], pathCells: [], towers: [], enemies: [], bullets: [], lasers: [], particles: [], 
+        spawnTimer: 0, spawnInterval: 120, energyTimer: 0, dragState: { isDragging: false, cardType: null, cardEl: null }, 
+        buffs: {}, debuffs: {}, earnedPoints: 0, selectedTower: null 
+    };
+
+    function toggleGameSpeed() {
+        if (!gameState.gameSpeed) gameState.gameSpeed = 1;
+        if (gameState.gameSpeed === 1) {
+            gameState.gameSpeed = 2;
+            document.getElementById('btn-speed-toggle').innerText = "▶▶ 2x";
+            document.getElementById('btn-speed-toggle').style.background = "rgba(255, 215, 0, 0.25)";
+        } else {
+            gameState.gameSpeed = 1;
+            document.getElementById('btn-speed-toggle').innerText = "▶ 1x";
+            document.getElementById('btn-speed-toggle').style.background = "rgba(255, 215, 0, 0.1)";
+        }
+    }
+
+    function resizeCanvas() { const rect = canvas.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; canvas.width = rect.width*dpr; canvas.height = rect.height*dpr; ctx.scale(dpr, dpr); gameState.gridSize = rect.width/gameState.cols; createPath(rect.height); hideSellButton(); }
+    
+    function createPath(h) { 
+        const gs = gameState.gridSize; 
+        gameState.path = [ {x:gs*1.5, y:-gs}, {x:gs*1.5, y:gs*2.5}, {x:gs*6.5, y:gs*2.5}, {x:gs*6.5, y:gs*6.5}, {x:gs*1.5, y:gs*6.5}, {x:gs*1.5, y:gs*10.5}, {x:gs*5.5, y:gs*10.5}, {x:gs*5.5, y:h+gs} ]; 
+        updatePathOccupancy();
+    }
+
+    function updatePathOccupancy() {
+        gameState.pathCells = [];
+        const gs = gameState.gridSize;
+        if (gs <= 0 || gameState.path.length === 0) return;
+        for (let i = 0; i < gameState.path.length - 1; i++) {
+            let p1 = gameState.path[i]; let p2 = gameState.path[i+1];
+            let dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            let steps = Math.ceil(dist / (gs / 4)); 
+            for (let s = 0; s <= steps; s++) {
+                let xx = p1.x + (p2.x - p1.x) * (s / steps);
+                let yy = p1.y + (p2.y - p1.y) * (s / steps);
+                let gx = Math.floor(xx / gs); let gy = Math.floor(yy / gs);
+                let key = gx + ',' + gy;
+                if (!gameState.pathCells.includes(key) && gy >= 0) gameState.pathCells.push(key);
+            }
+        }
+    }
+
+    function spawnParticles(x, y, color, count, type="shatter") {
+        for(let i=0; i<count; i++) {
+            let angle = Math.random() * Math.PI * 2;
+            let speed = (type === 'upgrade') ? Math.random() * 1.5 + 0.5 : Math.random() * 2 + 1;
+            gameState.particles.push({
+                x: x, y: y, vx: Math.cos(angle) * speed, vy: (type === 'upgrade') ? -Math.abs(Math.sin(angle)*speed) : Math.sin(angle) * speed, 
+                life: 1.0, decay: Math.random() * 0.03 + 0.02, color: color, type: type
+            });
+        }
+    }
+
+    let lastEvent = null; let reqId;
+    function gameStateLoop() { 
+        if (gameState.running) { 
+            if (!gameState.paused) { 
+                for(let i=0; i < (gameState.gameSpeed || 1); i++) {
+                    update(); 
+                }
+                draw(); 
+            } 
+            reqId = requestAnimationFrame(gameStateLoop); 
+        } 
+    }
+
+    function update() {
+        gameState.energyTimer++;
+        
+        let energySpeed = gameState.buffs['energy'] ? 240 / (1 + gameState.buffs['energy'] * 0.3) : 240;
+        if (metaData.relics.battery) energySpeed *= 0.85; 
+
+        if(gameState.energyTimer >= energySpeed) { 
+            if(gameState.energy < gameState.maxEnergy) { 
+                gameState.energy++; 
+                updateUIBars(); 
+            } 
+            gameState.energyTimer = 0; 
+        }
+
+        let isBossWave = (gameState.wave % 10 === 0);
+        let enemiesThisWave = isBossWave ? 1 : (10 + Math.floor((gameState.wave - 1) / 5) * 5);
+
+        gameState.spawnTimer++;
+        if (gameState.enemiesSpawned < enemiesThisWave) {
+            let spawnDelay = isBossWave ? 60 : gameState.spawnInterval;
+            if (gameState.spawnTimer > spawnDelay) {
+                if (isBossWave) spawnBoss(); 
+                else spawnEnemy(); 
+                gameState.spawnTimer = 0; 
+            }
+        }
+
+        if (gameState.enemiesSpawned >= enemiesThisWave && gameState.enemies.length === 0) {
+            endWave();
+        }
+
+        gameState.lasers = []; 
+        gameState.towers.forEach(tower => {
+            if (tower.cooldown > 0) {
+                let cdr = gameState.buffs['cdr'] ? (1 + gameState.buffs['cdr'] * 0.2) : 1;
+                if(metaData.relics.battery) cdr *= 1.15;
+                tower.cooldown -= cdr;
+            }
+            if (tower.cooldown <= 0) {
+                const target = findTarget(tower);
+                if (target) { fireWeapon(tower, target); tower.cooldown = tower.card.fireRate; }
+            }
+        });
+        updateBullets(); updateEnemies();
+        
+        for (let i = gameState.particles.length - 1; i >= 0; i--) {
+            let p = gameState.particles[i];
+            p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+            if (p.life <= 0) gameState.particles.splice(i, 1);
+        }
+    }
+
+    function endWave() {
+        let finWave = gameState.wave;
+        let reward = (finWave % 10 === 0) ? 50 : 10;
+        if (metaData.relics.greed) reward = Math.floor(reward * 1.2);
+
+        metaData.techPoints += reward; gameState.earnedPoints += reward;
+        gameState.wave++; gameState.enemiesSpawned = 0; gameState.spawnTimer = 0;
+        
+        document.getElementById('current-wave').innerText = gameState.wave;
+        document.getElementById('wave-type-label').innerText = (gameState.wave % 10 === 0) ? "[🔥 BOSS]" : "";
+        if (gameState.wave % 10 !== 0) gameState.spawnInterval = Math.max(25, 120 - Math.floor(gameState.wave * 3));
+        
+        if (finWave % 20 === 0) {
+            triggerBuffSelection('debuff'); 
+        } else if (finWave % 10 === 0) {
+            triggerBuffSelection('buff'); 
+        } else {
+            saveProgress();
+        }
+        updateUIBars();
+    }
+
+    function updateBullets() {
+        for (let i = gameState.bullets.length - 1; i >= 0; i--) {
+            let b = gameState.bullets[i];
+            if (!gameState.enemies.includes(b.target) || b.target.hp <= 0) { gameState.bullets.splice(i, 1); continue; }
+            const dx = b.target.x - b.x; const dy = b.target.y - b.y; const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist < b.speed) {
+                let finalDmg = b.damage;
+                if (gameState.buffs['dmg']) finalDmg *= (1 + gameState.buffs['dmg'] * 0.25);
+                if (gameState.buffs['crit'] && Math.random() < (gameState.buffs['crit'] * 0.15)) finalDmg *= 2.5; 
+                
+                b.target.hp -= finalDmg; 
+                if(b.isIce) b.target.speedMod = 0.4;
+                if(b.isPlasma) {
+                    spawnParticles(b.x, b.y, '#ff9800', 12, 'shatter');
+                    gameState.enemies.forEach(ne => {
+                        if(ne !== b.target && Math.hypot(ne.x - b.x, ne.y - b.y) < 55) {
+                            ne.hp -= finalDmg * 0.8;
+                            if(ne.hp <= 0) spawnParticles(ne.x, ne.y, '#ffea00', 10, 'shatter');
+                        }
+                    });
+                }
+                gameState.bullets.splice(i, 1);
+            } else { b.x += (dx/dist) * b.speed; b.y += (dy/dist) * b.speed; }
+        }
+    }
+
+    function updateEnemies() {
+        for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+            let enemy = gameState.enemies[i];
+            if (enemy.hp <= 0) { 
+                spawnParticles(enemy.x, enemy.y, enemy.isBoss ? '#ff003c' : '#ff00cc', enemy.isBoss ? 40 : 15, 'shatter');
+                
+                let energyGained = enemy.isBoss ? 5 : 1;
+                gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + energyGained);
+                
+                let techPointsGained = enemy.isBoss ? 20 : 2;
+                if (metaData.relics.greed) techPointsGained = Math.floor(techPointsGained * 1.2);
+                metaData.techPoints += techPointsGained;
+                gameState.earnedPoints += techPointsGained;
+
+                updateUIBars();
+                gameState.enemies.splice(i, 1); 
+                continue; 
+            }
+            if(enemy.speedMod < 1.0) enemy.speedMod += 0.003; if(enemy.speedMod > 1.0) enemy.speedMod = 1.0;
+            const targetPos = gameState.path[enemy.pathIndex];
+            if (targetPos) {
+                const dx = targetPos.x - enemy.x; const dy = targetPos.y - enemy.y; const dist = Math.sqrt(dx*dx + dy*dy);
+                const actualSpeed = enemy.baseSpeed * enemy.speedMod;
+                if (dist < actualSpeed * 1.5) enemy.pathIndex++; else { enemy.x += (dx/dist) * actualSpeed; enemy.y += (dy/dist) * actualSpeed; }
+            } else { gameState.enemies.splice(i, 1); takeDamage(enemy.isBoss ? 3 : 1); } 
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawGrid(); drawPath(); drawDragRange();
+        
+        if (gameState.selectedTower) {
+            let t = gameState.selectedTower;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.beginPath(); ctx.arc(t.x, t.y, t.card.range, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)'; ctx.lineWidth = 1; ctx.stroke();
+        }
+
+        gameState.towers.forEach(tower => drawTowerObj(tower));
+        gameState.enemies.forEach(enemy => drawEnemyObj(enemy));
+        drawLasersAndBullets();
+        
+        gameState.particles.forEach(p => {
+            ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+            if (p.type === 'shatter') { ctx.fillRect(p.x - 2, p.y - 2, 4, 4); } 
+            else if (p.type === 'upgrade') { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill(); }
+            ctx.globalAlpha = 1.0;
+        });
+    }
+
+    function drawTowerObj(tower) {
+        const gs = gameState.gridSize; const cx = tower.x; const cy = tower.y;
+        if (tower.upgradeEffect > 0) {
+            tower.upgradeEffect -= 0.03;
+            let effSize = gs * (0.5 + (1 - tower.upgradeEffect));
+            ctx.globalAlpha = Math.max(0, tower.upgradeEffect);
+            ctx.strokeStyle = tower.card.color; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, effSize, 0, Math.PI*2); ctx.stroke();
+            ctx.globalAlpha = 1.0;
+        }
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx, cy, gs * 0.43, 0, Math.PI * 2); ctx.fill();
+        if (tower.level === 1) {
+            ctx.strokeStyle = tower.card.color; ctx.lineWidth = 2; ctx.stroke();
+        } else if (tower.level === 2) {
+            ctx.strokeStyle = tower.card.color; ctx.lineWidth = 3; ctx.stroke();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, gs * 0.49, 0, Math.PI * 2); ctx.stroke();
+        } else if (tower.level >= 3) {
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(Date.now() * 0.0015);
+            ctx.strokeStyle = tower.card.color; ctx.lineWidth = 1.5; ctx.strokeRect(-gs*0.48, -gs*0.48, gs*0.96, gs*0.96); ctx.restore();
+        }
+        tower.card.drawIcon(ctx, cx, cy, gs * 0.5); 
+        ctx.fillStyle = '#fff'; ctx.font = '10px Arial'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(tower.level), cx, cy + gs*0.35);
+    }
+
+    function drawEnemyObj(enemy) {
+        if (enemy.isBoss) {
+            ctx.fillStyle = '#ff003c'; ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 22, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#222'; ctx.fillRect(enemy.x - 20, enemy.y - 30, 40, 5);
+            ctx.fillStyle = '#ff003c'; ctx.fillRect(enemy.x - 20, enemy.y - 30, 40 * (enemy.hp / enemy.maxHp), 5);
+        } else {
+            ctx.fillStyle = enemy.speedMod < 1.0 ? '#0066ff' : '#ff00cc'; ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ff0000'; ctx.fillRect(enemy.x - 10, enemy.y - 15, 20, 3);
+            ctx.fillStyle = '#00ff00'; ctx.fillRect(enemy.x - 10, enemy.y - 15, 20 * (enemy.hp / enemy.maxHp), 3);
+        }
+    }
+
+    function drawDragRange() { if (gameState.dragState.isDragging && gameState.dragState.cardType) { const pos = getMousePos(lastEvent); if(pos) { const cardInfo = TOWER_DATA[gameState.dragState.cardType]; ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'; ctx.beginPath(); ctx.arc(pos.x, pos.y, cardInfo.range, 0, Math.PI * 2); ctx.fill(); } } }
+    function drawLasersAndBullets() { ctx.lineWidth = 3; gameState.lasers.forEach(l => { ctx.strokeStyle = l.color; ctx.beginPath(); ctx.moveTo(l.startX, l.startY); ctx.lineTo(l.endX, l.endY); ctx.stroke(); }); gameState.bullets.forEach(b => { ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.isIce ? 4 : 3, 0, Math.PI * 2); ctx.fill(); }); }
+
+    function spawnEnemy() {
+        gameState.enemiesSpawned++;
+        let waveHpMod = 1 + (gameState.wave - 1) * 0.15;
+        let debuffHpMod = 1 + (gameState.debuffs['enemyHpUp'] || 0) * 0.20;
+        let hpMod = waveHpMod * debuffHpMod;
+        let spdMod = 1 + (gameState.debuffs['enemySpdUp'] || 0) * 0.15;
+        
+        const baseHp = 20 + Math.floor(gameState.wave * 10); 
+        const hp = baseHp * hpMod;
+        const speed = (1.0 + Math.min(1.5, gameState.wave * 0.05)) * spdMod;
+        gameState.enemies.push({ isBoss: false, x: gameState.path[0].x, y: gameState.path[0].y, pathIndex: 1, hp: hp, maxHp: hp, baseSpeed: speed, speedMod: 1.0 });
+    }
+    
+    function spawnBoss() {
+        gameState.enemiesSpawned++;
+        let waveHpMod = 1 + (gameState.wave - 1) * 0.20;
+        let debuffHpMod = 1 + (gameState.debuffs['enemyHpUp'] || 0) * 0.20;
+        let hpMod = waveHpMod * debuffHpMod;
+        let spdMod = 1 + (gameState.debuffs['enemySpdUp'] || 0) * 0.15;
+        
+        const baseHp = 200 + gameState.wave * 80;
+        const bossHp = baseHp * hpMod;
+        const speed = (0.65 + (gameState.wave / 50) * 0.05) * spdMod;
+        gameState.enemies.push({ isBoss: true, x: gameState.path[0].x, y: gameState.path[0].y, pathIndex: 1, hp: bossHp, maxHp: bossHp, baseSpeed: speed, speedMod: 1.0 });
+    }
+
+    function fireWeapon(tower, target) {
+        let finalDmg = getTowerBaseDamage(tower.id);
+        let mul = tower.level === 1 ? 1 : (tower.level === 2 ? 2.2 : 4.5);
+        let debuffDmgMod = 1 - (gameState.debuffs['towerDmgDown'] || 0) * 0.15;
+        finalDmg = finalDmg * mul * Math.max(0.1, debuffDmgMod);
+
+        if (tower.card.type === 'projectile' || tower.card.type === 'aoe' || tower.card.type === 'plasma') { gameState.bullets.push({ x: tower.x, y: tower.y, target: target, speed: tower.card.bulletSpeed || 5, damage: finalDmg, color: tower.card.color, isIce: tower.card.type === 'aoe', isPlasma: tower.card.type === 'plasma' }); } 
+        else if (tower.card.type === 'laser') { 
+            if (gameState.buffs['dmg']) finalDmg *= (1 + gameState.buffs['dmg'] * 0.25);
+            target.hp -= finalDmg; 
+            gameState.lasers.push({ startX: tower.x, startY: tower.y, endX: target.x, endY: target.y, color: tower.card.color }); 
+        }
+    }
+
+    function getMousePos(e) { if(!e) return null; const rect = canvas.getBoundingClientRect(); const cx = e.touches ? e.touches[0].clientX : e.clientX; const cy = e.touches ? e.touches[0].clientY : e.clientY; return { x: cx - rect.left, y: cy - rect.top, rawX: cx, rawY: cy }; }
+    function findTarget(t) { for (let e of gameState.enemies) { const d = Math.hypot(e.x - t.x, e.y - t.y); if (d <= t.card.range) return e; } return null; }
+    function takeDamage(amount) { gameState.hp -= amount; updateUIBars(); if(gameState.hp <= 0) checkGameOver(); }
+    
+    function updateUIBars() { 
+        document.getElementById('base-health-fill').style.width = Math.max(0, (gameState.hp / gameState.maxHp) * 100) + '%';
+        document.getElementById('base-health-text').innerText = `${Math.max(0, gameState.hp)} / ${gameState.maxHp}`;
+        document.getElementById('energy-bar-fill').style.width = (gameState.energy / gameState.maxEnergy) * 100 + '%';
+        document.getElementById('energy-bar-text').innerText = `${Math.floor(gameState.energy)} / ${gameState.maxEnergy}`;
+        
+        document.querySelectorAll('.card').forEach(c => { 
+            if (gameState.energy >= TOWER_DATA[c.getAttribute('data-type')].cost) c.classList.remove('disabled'); 
+            else c.classList.add('disabled'); 
+        });
+        
+        if (document.getElementById('battle-tech-points')) {
+            document.getElementById('battle-tech-points').innerText = metaData.techPoints;
+        }
+        if (document.getElementById('in-game-upgrade-panel').classList.contains('open')) {
+            updateInGameUpgradeUI();
+        }
+    }
+    
+    function drawGrid() { const gs = gameState.gridSize; if (gs <= 0) return; ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)'; ctx.lineWidth = 1; const width = canvas.width / (window.devicePixelRatio || 1); const height = canvas.height / (window.devicePixelRatio || 1); ctx.beginPath(); for (let x = 0; x <= width; x += gs) { ctx.moveTo(x, 0); ctx.lineTo(x, height); } for (let y = 0; y <= height; y += gs) { ctx.moveTo(0, y); ctx.lineTo(width, y); } ctx.stroke(); }
+    function drawPath() { if(gameState.path.length < 2) return; ctx.strokeStyle = 'rgba(255, 0, 204, 0.1)'; ctx.lineWidth = gameState.gridSize * 0.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(gameState.path[0].x, gameState.path[0].y); for(let i=1; i<gameState.path.length; i++) ctx.lineTo(gameState.path[i].x, gameState.path[i].y); ctx.stroke(); }
+
+    function initCardIcons() { 
+        document.querySelectorAll('.card').forEach(c => { 
+            const tower = TOWER_DATA[c.getAttribute('data-type')]; 
+            const ctx = c.querySelector('.card-icon-canvas').getContext('2d'); 
+            ctx.clearRect(0, 0, 40, 40); 
+            ctx.fillStyle = '#1a1d2e'; ctx.beginPath(); ctx.arc(20, 20, 18, 0, Math.PI*2); ctx.fill(); 
+            ctx.strokeStyle = tower.color; ctx.lineWidth = 1.5; ctx.stroke(); 
+            ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; tower.drawIcon(ctx, 20, 20, 20); 
+        }); 
+    }
+    function initEnergyIcon() { const ctx = document.getElementById('energy-bar-icon-canvas').getContext('2d'); ctx.clearRect(0, 0, 20, 20); drawEnergyIcon(ctx, 10, 10, 18); }
+
+    // =========================================
+    // 點擊場上防禦塔與變賣邏輯
+    // =========================================
+    canvas.addEventListener('pointerdown', (e) => {
+        if(!gameState.running || gameState.paused || gameState.isSelectingBuff) return;
+        const pos = getMousePos(e); if(!pos) return;
+        const gs = gameState.gridSize; const gx = Math.floor(pos.x / gs); const gy = Math.floor(pos.y / gs);
+        
+        let clickedTower = gameState.towers.find(t => Math.floor(t.x/gs) === gx && Math.floor(t.y/gs) === gy);
+        if (clickedTower) {
+            gameState.selectedTower = clickedTower;
+            showSellButton(clickedTower);
+        } else {
+            gameState.selectedTower = null;
+            hideSellButton();
+            document.getElementById('in-game-upgrade-panel').classList.remove('open');
+        }
+    });
+
+    function showSellButton(tower) {
+        const btn = document.getElementById('sell-btn-overlay');
+        const refund = Math.floor(tower.card.cost / 2); 
+        btn.innerText = `賣出 $${refund}`;
+        const dpr = window.devicePixelRatio || 1;
+        let cssX = tower.x / dpr; let cssY = tower.y / dpr;
+        btn.style.left = cssX + 'px';
+        btn.style.top = (cssY + gameState.gridSize / dpr * 0.7) + 'px'; 
+        btn.style.display = 'block';
+        
+        btn.onclick = () => {
+            gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + refund);
+            gameState.towers = gameState.towers.filter(t => t !== tower);
+            gameState.selectedTower = null;
+            hideSellButton(); updateUIBars();
+            spawnParticles(tower.x, tower.y, '#fff', 15, 'shatter'); 
+        };
+    }
+    function hideSellButton() { document.getElementById('sell-btn-overlay').style.display = 'none'; }
+
+    // =========================================
+    // 拖曳與隨機刷新購買位置進化邏輯
+    // =========================================
+    document.querySelectorAll('.card').forEach(c => { c.addEventListener('mousedown', (e) => startDrag(e, c)); c.addEventListener('touchstart', (e) => { e.preventDefault(); startDrag(e, c); }, {passive: false}); });
+    
+    function startDrag(e, cardEl) { 
+        if(cardEl.classList.contains('disabled') || !gameState.running || gameState.paused) return; 
+        gameState.dragState.isDragging = true; 
+        gameState.dragState.cardType = cardEl.getAttribute('data-type'); 
+        gameState.dragState.cardEl = cardEl; 
+        gameState.selectedTower = null; hideSellButton(); 
+        
+        dragIcon.style.display = 'block'; dragCtx.clearRect(0, 0, 50, 50);
+        const tower = TOWER_DATA[gameState.dragState.cardType];
+        dragCtx.fillStyle = '#222'; dragCtx.beginPath(); dragCtx.arc(25, 25, 20, 0, Math.PI * 2); dragCtx.fill(); dragCtx.strokeStyle = tower.color; dragCtx.lineWidth = 2; dragCtx.stroke(); tower.drawIcon(dragCtx, 25, 25, 22);
+        let startX = e.touches ? e.touches[0].clientX : e.clientX; let startY = e.touches ? e.touches[0].clientY : e.clientY; updateDragIconPos(startX, startY); lastEvent = e; 
+    }
+    
+    function handleMove(e) { if (!gameState.dragState.isDragging) return; lastEvent = e; const cx = e.touches ? e.touches[0].clientX : e.clientX; const cy = e.touches ? e.touches[0].clientY : e.clientY; updateDragIconPos(cx, cy); }
+    function updateDragIconPos(x, y) { dragIcon.style.left = (x - 25) + 'px'; dragIcon.style.top = (y - 25) + 'px'; }
+    
+    function handleUp(e) { 
+        if (!gameState.dragState.isDragging) return; 
+        dragIcon.style.display = 'none'; 
+        const pos = getMousePos(lastEvent); 
+        const type = gameState.dragState.cardType; 
+        const cardData = TOWER_DATA[type]; 
+        
+        if (pos && pos.y < canvas.getBoundingClientRect().height && pos.y > 0) { 
+            const gs = gameState.gridSize; const gx = Math.floor(pos.x / gs); const gy = Math.floor(pos.y / gs); 
+            const key = gx + ',' + gy;
+            
+            if (gameState.pathCells.includes(key)) {
+                gameState.dragState.isDragging = false; gameState.dragState.cardType = null; return;
+            }
+
+            let existingTower = gameState.towers.find(t => Math.floor(t.x/gs) === gx && Math.floor(t.y/gs) === gy);
+            let metaTower = metaData.towers[type];
+            
+            if (existingTower) {
+                let currentUpgradeCost = cardData.cost + (existingTower.level - 1) * 1; 
+
+                if (existingTower.id === type && existingTower.level < metaTower.maxStar && gameState.energy >= currentUpgradeCost) {
+                    gameState.energy -= currentUpgradeCost;
+                    if (gameState.buffs['refund']) gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + gameState.buffs['refund']);
+                    existingTower.level++; 
+                    
+                    existingTower.upgradeEffect = 1.0;
+                    spawnParticles(existingTower.x, existingTower.y, cardData.color, 20, 'upgrade');
+                    
+                    refreshCardSlot(gameState.dragState.cardEl);
+                    updateUIBars();
+                }
+            } else {
+                if (gameState.energy >= cardData.cost) {
+                    gameState.energy -= cardData.cost;
+                    if (gameState.buffs['refund']) gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + gameState.buffs['refund']);
+                    
+                    gameState.towers.push({ id: type, x: gx * gs + gs/2, y: gy * gs + gs/2, card: cardData, cooldown: 0, level: 1, upgradeEffect: 1.0 });
+                    spawnParticles(gx * gs + gs/2, gy * gs + gs/2, cardData.color, 15, 'upgrade');
+                    
+                    refreshCardSlot(gameState.dragState.cardEl);
+                    updateUIBars();
+                }
+            }
+        } 
+        gameState.dragState.isDragging = false; gameState.dragState.cardType = null; 
+    }
+    
+    function refreshCardSlot(cardEl) {
+        if (!cardEl) return;
+        cardEl.classList.remove('refreshing'); void cardEl.offsetWidth; cardEl.classList.add('refreshing');
+
+        const types = ['machineGun', 'laser', 'ice', 'sniper'];
+        if(metaData.unlockedPlasma) types.push('plasma');
+        const randomType = types[Math.floor(Math.random() * types.length)];
+        const tower = TOWER_DATA[randomType];
+
+        cardEl.setAttribute('data-type', randomType);
+        cardEl.querySelector('.card-cost').innerText = tower.cost;
+
+        let name = '機槍塔';
+        if (randomType === 'laser') name = '雷射塔';
+        if (randomType === 'ice') name = '冰凍塔';
+        if (randomType === 'sniper') name = '狙擊塔';
+        if (randomType === 'plasma') name = '連鎖電漿';
+        cardEl.querySelector('.card-name').innerText = name;
+
+        const ctx = cardEl.querySelector('.card-icon-canvas').getContext('2d');
+        ctx.clearRect(0, 0, 40, 40);
+        ctx.fillStyle = '#1a1d2e'; ctx.beginPath(); ctx.arc(20, 20, 18, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = tower.color; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; tower.drawIcon(ctx, 20, 20, 20);
+    }
+
+    window.addEventListener('mousemove', handleMove); window.addEventListener('mouseup', handleUp); window.addEventListener('touchmove', handleMove, {passive: false}); window.addEventListener('touchend', handleUp);
+
+    // =========================================
+    // 星際突圍任務邏輯 
+    // =========================================
+    const mCanvas = document.getElementById('missionCanvas');
+    const mCtx = mCanvas.getContext('2d');
+    
+    let mPlayer, mEnemies, mBullets, mEnemyBullets, mParticles, mStars, mItems, missionScore, mFrame, missionRunning, missionPaused;
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let isJoyDragging = false;
+    let joyCenter = { x: 0, y: 0 };
+    let joyVector = { x: 0, y: 0 };
+    const joyMaxRadius = 35;
+
+    function startJoy(clientX, clientY) {
+        isJoyDragging = true;
+        const rect = joyZone.getBoundingClientRect();
+        joyCenter = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
+        document.getElementById('mission-hint').style.display = 'none';
+        updateJoyVector(clientX, clientY);
+    }
+    
+    function moveJoy(clientX, clientY) {
+        if (!isJoyDragging) return;
+        updateJoyVector(clientX, clientY);
+    }
+    
+    function endJoy() {
+        isJoyDragging = false;
+        joyVector.x = 0; joyVector.y = 0;
+        joyKnob.style.transform = `translate(-50%, -50%)`;
+    }
+    
+    function updateJoyVector(clientX, clientY) {
+        let dx = clientX - joyCenter.x;
+        let dy = clientY - joyCenter.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        if(dist > joyMaxRadius) { dx = (dx/dist) * joyMaxRadius; dy = (dy/dist) * joyMaxRadius; }
+        joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+        joyVector.x = dx / joyMaxRadius; joyVector.y = dy / joyMaxRadius;
+    }
+
+    joyZone.addEventListener('touchstart', (e) => { e.preventDefault(); startJoy(e.touches[0].clientX, e.touches[0].clientY); }, {passive: false});
+    joyZone.addEventListener('touchmove', (e) => { e.preventDefault(); moveJoy(e.touches[0].clientX, e.touches[0].clientY); }, {passive: false});
+    joyZone.addEventListener('touchend', endJoy);
+    joyZone.addEventListener('mousedown', (e) => { startJoy(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', (e) => { moveJoy(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', endJoy);
+
+    function resizeMission() {
+        const rect = mCanvas.parentNode.getBoundingClientRect();
+        if (rect.width === 0) return;
+        mCanvas.width = rect.width; mCanvas.height = rect.height - 45; 
+    }
+    window.addEventListener('resize', () => { if(missionRunning) resizeMission(); });
+
+    function enterMission() {
+        document.getElementById('bottom-nav').style.display = 'none';
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-mission-game').classList.add('active');
+        joyZone.style.display = 'block'; 
+        startMission();
+    }
+
+    function exitMission() {
+        missionRunning = false;
+        joyZone.style.display = 'none'; 
+        document.getElementById('bottom-nav').style.display = 'flex';
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        switchTab('mission-menu', document.getElementById('nav-btn-mission'));
+    }
+
+    function requestExitMission() {
+        missionPaused = true;
+        showModal("離開任務", "確定要返回大廳嗎？<br>（已獲得的點數會立刻結算）", 
+            {text:"是", action: () => { metaData.techPoints += missionScore; saveProgress(); exitMission(); }}, 
+            {text:"取消", action: () => { missionPaused = false; requestAnimationFrame(updateMission); }}
+        );
+    }
+
+    function toggleMissionPause() {
+        if (!missionRunning) return;
+        missionPaused = !missionPaused;
+        document.getElementById('mission-pause-btn').innerText = missionPaused ? "▶ 繼續" : "⏸ 暫停";
+        if (missionPaused) {
+            showModal("任務暫停", "<span style='color:#ff00cc;'>任務已暫停</span><br>戰機待命中。", 
+                {text:"繼續", action: () => { missionPaused = false; document.getElementById('mission-pause-btn').innerText = "⏸ 暫停"; requestAnimationFrame(updateMission); }}, 
+                {text:"離開", action: () => { metaData.techPoints += missionScore; saveProgress(); exitMission(); }}
+            );
+        } else { requestAnimationFrame(updateMission); }
+    }
+
+    function initMStars() {
+        mStars = []; for(let i=0; i<50; i++) { mStars.push({ x: Math.random() * mCanvas.width, y: Math.random() * mCanvas.height, size: Math.random() * 2, speed: Math.random() * 3 + 1 }); }
+    }
+
+    function startMission() {
+        resizeMission();
+        document.getElementById('mission-game-over').style.display = 'none';
+        document.getElementById('mission-hint').style.display = 'block';
+        
+        let baseHp = 1, baseSpeed = 5.0;
+        if(metaData.currentShip === 1) { baseHp = 2; baseSpeed = 3.5; }
+        if(metaData.currentShip === 2) { baseHp = 1; baseSpeed = 7.0; }
+        if (metaData.relics.shield) { baseHp += 1; }
+
+        mPlayer = { 
+            x: mCanvas.width/2, y: mCanvas.height - 80, size: 16, color: '#00f3ff', 
+            fireRate: 12, fireTimer: 0,
+            buffs: { fastFire: 0, multiShot: 0, invincible: 0 },
+            hp: baseHp, maxHp: baseHp
+        };
+        mEnemies = []; mBullets = []; mEnemyBullets = []; mParticles = []; mItems = []; 
+        initMStars();
+        
+        missionScore = 0; mFrame = 0; missionRunning = true; missionPaused = false;
+        document.getElementById('mission-score').innerText = missionScore;
+        document.getElementById('mission-pause-btn').innerText = "⏸ 暫停";
+        requestAnimationFrame(updateMission);
+    }
+
+    function createMExplosion(x, y, color, count) {
+        for(let i=0; i<count; i++) { mParticles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, size: Math.random() * 3 + 1, color: color, alpha: 1 }); }
+    }
+
+    function updateMission() {
+        if(!missionRunning || missionPaused) return; 
+        mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height); mFrame++;
+
+        if (mPlayer.buffs.fastFire > 0) mPlayer.buffs.fastFire--;
+        if (mPlayer.buffs.multiShot > 0) mPlayer.buffs.multiShot--;
+        if (mPlayer.buffs.invincible > 0) mPlayer.buffs.invincible--;
+
+        mCtx.fillStyle = '#fff';
+        mStars.forEach(star => {
+            star.y += star.speed; if (star.y > mCanvas.height) { star.y = 0; star.x = Math.random() * mCanvas.width; }
+            mCtx.globalAlpha = star.speed / 4; mCtx.fillRect(star.x, star.y, star.size, star.size);
+        }); mCtx.globalAlpha = 1.0;
+
+        if(joyVector.x !== 0 || joyVector.y !== 0) {
+            mPlayer.x += joyVector.x * mPlayer.speed;
+            mPlayer.y += joyVector.y * mPlayer.speed;
+            
+            if(mPlayer.x < mPlayer.size) mPlayer.x = mPlayer.size; 
+            if(mPlayer.x > mCanvas.width - mPlayer.size) mPlayer.x = mCanvas.width - mPlayer.size;
+            if(mPlayer.y < mPlayer.size) mPlayer.y = mPlayer.size; 
+            if(mPlayer.y > mCanvas.height - mPlayer.size) mPlayer.y = mCanvas.height - mPlayer.size;
+        }
+
+        mPlayer.fireTimer++;
+        let currentFireRate = mPlayer.buffs.fastFire > 0 ? Math.max(4, mPlayer.fireRate / 2) : mPlayer.fireRate;
+        if (metaData.relics.battery) currentFireRate *= 0.8;
+        
+        if (mPlayer.fireTimer >= currentFireRate) {
+            mPlayer.fireTimer = 0;
+            let isMulti = mPlayer.buffs.multiShot > 0 || metaData.currentShip === 1;
+            if (isMulti) {
+                mBullets.push({ x: mPlayer.x - 12, y: mPlayer.y - mPlayer.size, speed: 12, color: '#00ff66', vx: -1.5 }); 
+                mBullets.push({ x: mPlayer.x, y: mPlayer.y - mPlayer.size - 6, speed: 12, color: '#00ff66', vx: 0 }); 
+                mBullets.push({ x: mPlayer.x + 12, y: mPlayer.y - mPlayer.size, speed: 12, color: '#00ff66', vx: 1.5 });
+            } else {
+                mBullets.push({ x: mPlayer.x - 6, y: mPlayer.y - mPlayer.size, speed: 12, color: '#00f3ff', vx: 0 }); 
+                mBullets.push({ x: mPlayer.x + 6, y: mPlayer.y - mPlayer.size, speed: 12, color: '#00f3ff', vx: 0 });
+            }
+        }
+
+        if (metaData.currentShip === 2 && mFrame % 900 === 0) mPlayer.buffs.invincible = 180;
+
+        for (let i = mBullets.length - 1; i >= 0; i--) {
+            let b = mBullets[i]; b.y -= b.speed; b.x += b.vx; 
+            mCtx.fillStyle = b.color; mCtx.fillRect(b.x - 2, b.y - 8, 4, 16); 
+            if (b.y < 0 || b.x < 0 || b.x > mCanvas.width) mBullets.splice(i, 1);
+        }
+
+        let spawnRate = Math.max(20, 60 - Math.floor(mFrame / 120));
+        if(mFrame % spawnRate === 0) {
+            let type = Math.random() > 0.8 ? 'heavy' : 'light'; let size = type === 'heavy' ? 22 : 14;
+            mEnemies.push({ x: Math.random() * (mCanvas.width - size*2) + size, y: -size, size: size, hp: type === 'heavy' ? 5 : 1, speed: (type === 'heavy' ? 2 : 4) + (mFrame/1000), color: type === 'heavy' ? '#ffaa00' : '#ff003c', type: type, fireTimer: 0 });
+        }
+
+        for(let i = mEnemies.length-1; i >= 0; i--) {
+            let e = mEnemies[i]; e.y += e.speed; e.fireTimer++;
+            let eFireRate = e.type === 'heavy' ? 80 : 150;
+            if (e.fireTimer >= eFireRate) { e.fireTimer = 0; mEnemyBullets.push({ x: e.x, y: e.y + e.size, speed: e.speed + 3, color: '#ff00cc' }); }
+
+            mCtx.fillStyle = e.color; mCtx.beginPath(); mCtx.moveTo(e.x, e.y + e.size); mCtx.lineTo(e.x - e.size, e.y - e.size); mCtx.lineTo(e.x + e.size, e.y - e.size); mCtx.fill();
+
+            let isDead = false;
+            for(let j = mBullets.length - 1; j >= 0; j--) {
+                let b = mBullets[j];
+                if (Math.abs(b.x - e.x) < e.size && Math.abs(b.y - e.y) < e.size) { e.hp--; createMExplosion(b.x, b.y, '#fff', 3); mBullets.splice(j, 1); if (e.hp <= 0) { isDead = true; break; } }
+            }
+
+            if (isDead) {
+                createMExplosion(e.x, e.y, e.color, 15); 
+                let gain = (e.color === '#ffaa00' ? 5 : 1);
+                if(metaData.relics.greed) gain = Math.floor(gain * 1.2);
+                missionScore += gain; 
+                document.getElementById('mission-score').innerText = missionScore;
+                
+                if (Math.random() < (metaData.relics.greed ? 0.30 : 0.20)) {
+                    let buffTypes = ['fastFire', 'multiShot', 'invincible'];
+                    mItems.push({ x: e.x, y: e.y, size: 12, speed: 2.5, type: buffTypes[Math.floor(Math.random() * buffTypes.length)] });
+                }
+                mEnemies.splice(i, 1); continue;
+            }
+
+            let dx = mPlayer.x - e.x; let dy = mPlayer.y - e.y;
+            if(Math.sqrt(dx*dx + dy*dy) < mPlayer.size + e.size - 6) {
+                if (mPlayer.buffs.invincible > 0) { e.hp = 0; } 
+                else {
+                    mPlayer.hp--; createMExplosion(mPlayer.x, mPlayer.y, '#ff3333', 25); mEnemies.splice(i, 1);
+                    if(mPlayer.hp <= 0) { missionGameOver(); return; } else { mPlayer.buffs.invincible = 90; }
+                }
+            }
+            if(e.y > mCanvas.height + e.size) mEnemies.splice(i, 1);
+        }
+
+        for (let i = mEnemyBullets.length - 1; i >= 0; i--) {
+            let b = mEnemyBullets[i]; b.y += b.speed; mCtx.fillStyle = b.color; mCtx.fillRect(b.x - 2, b.y, 4, 12);
+            let dx = mPlayer.x - b.x; let dy = mPlayer.y - b.y;
+            if (Math.abs(dx) < mPlayer.size && Math.abs(dy) < mPlayer.size) {
+                if (mPlayer.buffs.invincible > 0) { createMExplosion(b.x, b.y, b.color, 3); mEnemyBullets.splice(i, 1); } 
+                else {
+                    mPlayer.hp--; createMExplosion(mPlayer.x, mPlayer.y, '#ff3333', 25); mEnemyBullets.splice(i, 1);
+                    if(mPlayer.hp <= 0) { missionGameOver(); return; } else { mPlayer.buffs.invincible = 90; }
+                }
+            } else if (b.y > mCanvas.height) { mEnemyBullets.splice(i, 1); }
+        }
+
+        for (let i = mItems.length - 1; i >= 0; i--) {
+            let item = mItems[i]; item.y += item.speed;
+            mCtx.fillStyle = item.type === 'fastFire' ? '#ffd700' : (item.type === 'multiShot' ? '#00ff66' : '#ffffff');
+            mCtx.shadowBlur = 10; mCtx.shadowColor = mCtx.fillStyle; mCtx.fillRect(item.x - item.size, item.y - item.size, item.size * 2, item.size * 2); mCtx.shadowBlur = 0;
+
+            let dx = mPlayer.x - item.x; let dy = mPlayer.y - item.y;
+            if (Math.sqrt(dx*dx + dy*dy) < mPlayer.size + item.size) {
+                if (item.type === 'fastFire') mPlayer.buffs.fastFire = 300;
+                if (item.type === 'multiShot') mPlayer.buffs.multiShot = 300;
+                if (item.type === 'invincible') mPlayer.buffs.invincible = 300;
+                mItems.splice(i, 1); continue;
+            }
+            if (item.y > mCanvas.height + item.size) mItems.splice(i, 1);
+        }
+
+        for(let i = mParticles.length - 1; i >= 0; i--) {
+            let p = mParticles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= 0.05;
+            if (p.alpha <= 0) { mParticles.splice(i, 1); } else { mCtx.globalAlpha = p.alpha; mCtx.fillStyle = p.color; mCtx.fillRect(p.x, p.y, p.size, p.size); }
+        } mCtx.globalAlpha = 1.0;
+
+        if(mPlayer.buffs.invincible % 4 < 2) {
+            let shipColor = mPlayer.color;
+            if(metaData.currentShip === 1) shipColor = "#ff4d4d";
+            if(metaData.currentShip === 2) shipColor = "#4caf50";
+            if(mPlayer.buffs.invincible > 60) shipColor = "#fff";
+
+            mCtx.fillStyle = shipColor; mCtx.shadowBlur = 10; mCtx.shadowColor = shipColor;
+            mCtx.beginPath(); mCtx.moveTo(mPlayer.x, mPlayer.y - mPlayer.size); mCtx.lineTo(mPlayer.x + mPlayer.size, mPlayer.y + mPlayer.size); mCtx.lineTo(mPlayer.x, mPlayer.y + mPlayer.size - 5); mCtx.lineTo(mPlayer.x - mPlayer.size, mPlayer.y + mPlayer.size); mCtx.closePath(); mCtx.fill();
+            mCtx.shadowBlur = 0;
+        }
+
+        if (mPlayer.buffs.invincible > 0) { mCtx.strokeStyle = `rgba(255, 255, 255, ${0.5 + Math.sin(mFrame * 0.2) * 0.5})`; mCtx.lineWidth = 3; mCtx.beginPath(); mCtx.arc(mPlayer.x, mPlayer.y + 2, mPlayer.size + 8, 0, Math.PI * 2); mCtx.stroke(); }
+        requestAnimationFrame(updateMission);
+    }
+
+    function missionGameOver() {
+        missionRunning = false; joyZone.style.display = 'none'; 
+        mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+        mParticles.forEach(p => { mCtx.globalAlpha = p.alpha; mCtx.fillStyle = p.color; mCtx.fillRect(p.x, p.y, p.size, p.size); });
+        setTimeout(() => { document.getElementById('mission-game-over').style.display = 'flex'; document.getElementById('mission-final-score').innerText = missionScore; }, 500);
+        metaData.techPoints += missionScore; saveProgress();
+    }
+
+    function startGameState() { 
+        setTimeout(() => {
+            const types = ['machineGun', 'laser', 'ice', 'sniper'];
+            if(metaData.unlockedPlasma) types.push('plasma');
+            
+            document.querySelectorAll('.card').forEach((c, idx) => {
+                const type = types[Math.floor(Math.random() * types.length)];
+                c.setAttribute('data-type', type);
+                c.querySelector('.card-cost').innerText = TOWER_DATA[type].cost;
+                c.querySelector('.card-name').innerText = type === 'machineGun' ? '機槍塔' : type === 'laser' ? '雷射塔' : type === 'ice' ? '冰凍塔' : type === 'plasma' ? '連鎖電漿' : '狙擊塔';
+                c.classList.remove('refreshing'); 
+            });
+
+            resizeCanvas(); initCardIcons(); initEnergyIcon();
+            gameState.running = true; gameState.paused = false; 
+            gameState.maxHp = 10; gameState.hp = gameState.maxHp; 
+            gameState.energy = 5 + (metaData.relics.battery ? 2 : 0) + (window.gachaEnergyBonus || 0);
+            window.gachaEnergyBonus = 0;
+            gameState.wave = 1; 
+            
+            gameState.inGameTowerLevels = { machineGun: 0, laser: 0, ice: 0, sniper: 0, plasma: 0 };
+            document.getElementById('in-game-upgrade-panel').classList.remove('open');
+            updateInGameUpgradeUI();
+
+            gameState.gameSpeed = 1; 
+            document.getElementById('btn-speed-toggle').innerText = "▶ 1x"; 
+            document.getElementById('btn-speed-toggle').style.background = "rgba(255, 215, 0, 0.1)";
+
+            gameState.towers = []; gameState.enemies = []; gameState.bullets = []; gameState.lasers = []; gameState.particles = []; 
+            gameState.buffs = {}; gameState.debuffs = {}; gameState.selectedTower = null; hideSellButton();
+            gameState.spawnTimer = 0; gameState.spawnInterval = 120; gameState.enemiesSpawned = 0; gameState.earnedPoints = 0;
+            
+            if (metaData.relics.shield) {
+                const possibleTypes = ['machineGun', 'laser', 'ice'];
+                const freeType = possibleTypes[Math.floor(Math.random()*possibleTypes.length)];
+                for(let attempt=0; attempt<50; attempt++) {
+                    let rx = Math.floor(Math.random()*(gameState.cols-2))+1;
+                    let ry = Math.floor(Math.random()*(gameState.rows-2))+1;
+                    let gx = rx * gameState.gridSize + gameState.gridSize/2;
+                    let gy = ry * gameState.gridSize + gameState.gridSize/2;
+                    let key = rx + ',' + ry;
+                    if (!gameState.pathCells.includes(key)) {
+                        gameState.towers.push({ id: freeType, x: gx, y: gy, card: TOWER_DATA[freeType], cooldown: 0, level: 1, upgradeEffect: 1.0 });
+                        break;
+                    }
+                }
+            }
+            
+            updateUIBars(); document.getElementById('current-wave').innerText = gameState.wave; document.getElementById('wave-type-label').innerText = "";
+            cancelAnimationFrame(reqId); reqId = requestAnimationFrame(gameStateLoop); 
+        }, 50);
+    }
+    
+    function stopGameState() { gameState.running = false; cancelAnimationFrame(reqId); }
+    window.addEventListener('resize', () => { if(gameState.running) resizeCanvas(); });
+    window.addEventListener('load', () => { initCardIcons(); initEnergyIcon(); }); 
+
+</script>
+</body>
+</html>
